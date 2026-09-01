@@ -1,0 +1,122 @@
+<ion-footer>
+
+  <div class="menu-bar">
+
+    <!-- INÍCIO -->
+
+    <div
+      class="menu-item"
+      routerLink="/home"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      #homeRla="routerLinkActive"
+    >
+
+      <ion-icon
+        name="home-outline"
+      ></ion-icon>
+
+      <span>Início</span>
+
+      <div
+        class="indicator"
+        [class.show]="homeRla.isActive"
+      ></div>
+
+    </div>
+
+
+    <!-- RECEITAS -->
+
+    <div
+      class="menu-item"
+      routerLink="/receitas"
+      routerLinkActive="active"
+      #receitasRla="routerLinkActive"
+    >
+
+      <ion-icon
+        name="document-text-outline"
+      ></ion-icon>
+
+      <span>Receitas</span>
+
+      <div
+        class="indicator"
+        [class.show]="receitasRla.isActive"
+      ></div>
+
+    </div>
+
+
+    <!-- MEDICAMENTOS -->
+
+    <div
+      class="menu-item"
+      routerLink="/medicamentos"
+      routerLinkActive="active"
+      #medRla="routerLinkActive"
+    >
+
+      <ion-icon
+        name="medkit-outline"
+      ></ion-icon>
+
+      <span>Medicamentos</span>
+
+      <div
+        class="indicator"
+        [class.show]="medRla.isActive"
+      ></div>
+
+    </div>
+
+
+    <!-- LEMBRETES -->
+
+    <div
+      class="menu-item"
+      routerLink="/lembretes"
+      routerLinkActive="active"
+      #lembRla="routerLinkActive"
+    >
+
+      <ion-icon
+        name="notifications-outline"
+      ></ion-icon>
+
+      <span>Lembretes</span>
+
+      <div
+        class="indicator"
+        [class.show]="lembRla.isActive"
+      ></div>
+
+    </div>
+
+
+    <!-- PERFIL -->
+
+    <div
+      class="menu-item"
+      routerLink="/perfil"
+      routerLinkActive="active"
+      #perfilRla="routerLinkActive"
+    >
+
+      <ion-icon
+        name="person-circle-outline"
+      ></ion-icon>
+
+      <span>Perfil</span>
+
+      <div
+        class="indicator"
+        [class.show]="perfilRla.isActive"
+      ></div>
+
+    </div>
+
+  </div>
+
+</ion-footer>

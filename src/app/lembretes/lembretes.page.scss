@@ -1,0 +1,207 @@
+.lista-lembretes {
+  padding: 16px;
+  padding-bottom: 100px;
+}
+
+.lembrete-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 4px;
+  border-bottom: 1px solid var(--ion-color-step-150, #e5e5e5);
+}
+
+.lembrete-card.inativo {
+  opacity: 0.4;
+}
+
+.info {
+  flex: 1;
+  cursor: pointer;
+}
+
+.horario {
+  font-size: 36px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.titulo {
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.dias {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--ion-color-medium);
+  letter-spacing: 1px;
+}
+
+/* ================================= */
+/* NENHUM LEMBRETE */
+/* ================================= */
+
+.vazio {
+  text-align: center;
+  padding: 100px 30px;
+}
+
+.vazio ion-icon {
+  font-size: 55px;
+  opacity: 0.5;
+}
+
+.vazio h2 {
+  margin-top: 15px;
+  font-size: 20px;
+}
+
+.vazio p {
+  color: var(--ion-color-medium);
+}
+
+/* ================================= */
+/* BOTÃO + */
+/* ================================= */
+
+.botao-adicionar {
+  position: fixed;
+  z-index: 9999;
+
+  right: 20px;
+  bottom: 80px;
+
+  width: 56px;
+  height: 56px;
+
+  --border-radius: 50%;
+  --padding-start: 0;
+  --padding-end: 0;
+
+  margin: 0;
+}
+
+/* Garante que o ícone apareça */
+.botao-adicionar ion-icon {
+  font-size: 28px;
+}
+
+/* ================================= */
+/* FORMULÁRIO */
+/* ================================= */
+
+.formulario {
+  padding: 20px;
+  padding-bottom: 40px;
+}
+
+.campo-horario {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+/* ================================= */
+/* FREQUÊNCIA */
+/* ================================= */
+
+.campo-frequencia {
+  margin-bottom: 24px;
+}
+
+.campo-frequencia ion-label {
+  display: block;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.opcoes-frequencia {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.opcao-frequencia {
+  width: 100%;
+  min-height: 46px;
+
+  border: 1px solid var(--ion-color-step-250, #ccc);
+  border-radius: 10px;
+
+  background: transparent;
+  color: var(--ion-text-color);
+
+  font-size: 15px;
+  text-align: left;
+
+  padding: 0 16px;
+}
+
+.opcao-frequencia.selecionado {
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+  border-color: var(--ion-color-primary);
+}
+
+/* ================================= */
+/* DIAS DA SEMANA */
+/* ================================= */
+
+.campo-dias {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.botao-dia {
+  width: 40px;
+  height: 40px;
+
+  border-radius: 50%;
+  border: 1px solid var(--ion-color-step-250, #ccc);
+
+  background: transparent;
+  color: var(--ion-text-color);
+
+  font-size: 13px;
+}
+
+.botao-dia.selecionado {
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+  border-color: var(--ion-color-primary);
+}
+
+.quantidade-dias {
+  text-align: center;
+  margin-bottom: 24px;
+
+  font-size: 14px;
+  color: var(--ion-color-medium);
+}
+
+/* ================================= */
+/* CAMPOS */
+/* ================================= */
+
+.campo {
+  margin-bottom: 22px;
+}
+
+.campo ion-label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+/* ================================= */
+/* BOTÃO SALVAR */
+/* ================================= */
+
+.salvar {
+  margin-top: 10px;
+  height: 50px;
+}
