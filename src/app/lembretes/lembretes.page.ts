@@ -141,6 +141,11 @@ export class LembretesPage implements OnInit {
     return `${hh}:${mm}`;
   }
 
+  private gerarId(): number {
+  // timestamp em segundos cabe dentro do limite de 32 bits que o plugin exige
+  return Math.floor(Date.now() / 1000);
+  }
+
   novoLembrete() {
     this.modoEdicao = false;
     this.lembreteEditando = null;
@@ -252,7 +257,7 @@ export class LembretesPage implements OnInit {
         await this.toast('Lembrete atualizado!');
       } else {
         const novo: Lembrete = {
-          id: Date.now(),
+          id: this.gerarId(),
           medicamento: this.medicamento.trim(),
           descricao: this.descricao.trim(),
           horario,
@@ -269,6 +274,7 @@ export class LembretesPage implements OnInit {
 
     } catch (erro) {
       console.error('Erro ao salvar lembrete:', erro);
+      console.log(JSON.stringify(erro));
       await this.toast('Não foi possível salvar o lembrete.');
     } finally {
       this.salvando = false;
