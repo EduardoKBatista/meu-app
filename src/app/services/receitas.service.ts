@@ -1,6 +1,10 @@
 import { Injectable } from '@angular/core';
 import { Camera, CameraResultType, CameraSource, Photo } from '@capacitor/camera';
 import { Filesystem, Directory } from '@capacitor/filesystem';
+import {
+  LocalNotifications,
+  PermissionStatus
+} from '@capacitor/local-notifications';
 
 import { Receita, TipoReceita } from '../models/receita';
 
@@ -10,6 +14,13 @@ import { Receita, TipoReceita } from '../models/receita';
 export class ReceitasService {
 
   private readonly chave = 'receitas';
+
+  private readonly canalId = 'receitas_v1';
+
+  private inicializado = false;
+
+  // quantos dias antes do vencimento o alerta deve disparar
+  private readonly ALERTA_DIAS_ANTES = 3;
 
   // =====================================================
   // PRAZOS DE VALIDADE POR TIPO
@@ -28,11 +39,122 @@ export class ReceitasService {
     }
   }
 
-  calcularDataValidade(dataCriacao: Date, tipo: TipoReceita): Date {
+  calcularDataValidade(dataReceita: Date, tipo: TipoReceita): Date {
     const dias = this.diasValidadePorTipo(tipo);
-    const data = new Date(dataCriacao);
+    const data = new Date(dataReceita);
     data.setDate(data.getDate() + dias);
     return data;
+  }
+
+  // =====================================================
+  // NOTIFICAÇÕES
+  // =====================================================
+
+  async inicializarNotificacoes(): Promise<boolean> {
+    if (this.inicializado) {
+      return true;
+    }
+
+    try {
+      let permissao: PermissionStatus =
+        await LocalNotifications.checkPermissions();
+
+      if (permissao.display !== 'granted') {
+        permissao = await LocalNotifications.requestPermissions();
+      }
+
+      if (permissao.display !== 'granted') {
+        console.error('Permissão de notificações negada (receitas).');
+        return false;
+      }
+
+      await LocalNotifications.createChannel({
+        id: this.canalId,
+        name: 'Validade de receitas',
+        description: 'Alertas de proximidade do vencimento das receitas',
+        importance: 4,
+        visibility: 1,
+        vibration: true
+      });
+
+      // Android 12+
+      try {
+        const exato = await LocalNotifications.checkExactNotificationSetting();
+
+        if (exato.exact_alarm !== 'granted') {
+          await LocalNotifications.changeExactNotificationSetting();
+        }
+      } catch (erro) {
+        console.warn('Não foi possível verificar alarmes exatos (receitas):', erro);
+      }
+
+      this.inicializado = true;
+      return true;
+
+    } catch (erro) {
+      console.error('Erro ao inicializar notificações de receitas:', erro);
+      return false;
+    }
+  }
+
+  private async agendarNotificacaoVencimento(receita: Receita) {
+    if (receita.id === undefined) {
+      return;
+    }
+
+    const dataValidade = new Date(receita.dataValidade);
+
+    const dataAlerta = new Date(dataValidade);
+    dataAlerta.setDate(dataAlerta.getDate() - this.ALERTA_DIAS_ANTES);
+    dataAlerta.setHours(9, 0, 0, 0);
+
+    // se a data de alerta já passou (ex: prazo curto ou receita cadastrada
+    // em cima da hora), não faz sentido agendar uma notificação no passado
+    if (dataAlerta.getTime() <= Date.now()) {
+      console.warn(
+        'Data de alerta já passou, notificação não agendada:',
+        receita.nome
+      );
+      return;
+    }
+
+    try {
+      await LocalNotifications.schedule({
+        notifications: [
+          {
+            id: receita.id,
+            title: '⏰ Receita perto de vencer',
+            body:
+              `A receita "${receita.nome}" vence em ${this.ALERTA_DIAS_ANTES} ` +
+              `dia(s), no dia ${dataValidade.toLocaleDateString('pt-BR')}.`,
+            channelId: this.canalId,
+            schedule: {
+              at: dataAlerta,
+              allowWhileIdle: true
+            }
+          }
+        ]
+      });
+
+      console.log('Alerta de vencimento agendado para:', dataAlerta);
+
+    } catch (erro) {
+      console.error('Erro ao agendar notificação de vencimento:', erro);
+    }
+  }
+
+  private async cancelarNotificacaoVencimento(receita: Receita) {
+    if (receita.id === undefined) {
+      return;
+    }
+
+    try {
+      await LocalNotifications.cancel({
+        notifications: [{ id: receita.id }]
+      });
+    } catch (erro) {
+      console.warn('Não foi possível cancelar notificação da receita:', erro);
+    }
   }
 
   // =====================================================
@@ -126,11 +248,11 @@ export class ReceitasService {
   }
 
   private salvarLista(receitas: Receita[]) {
-    // Nunca persiste o fotoWebPath (base64), só o nome do arquivo.
     const paraSalvar = receitas.map(r => ({
       id: r.id,
       nome: r.nome,
       tipo: r.tipo,
+      dataReceita: r.dataReceita,
       dataCriacao: r.dataCriacao,
       dataValidade: r.dataValidade,
       fotoNomeArquivo: r.fotoNomeArquivo
@@ -143,17 +265,25 @@ export class ReceitasService {
   // ADICIONAR
   // =====================================================
 
-  async adicionar(nome: string, tipo: TipoReceita, photo: Photo): Promise<void> {
+  async adicionar(
+    nome: string,
+    tipo: TipoReceita,
+    dataReceita: Date,
+    photo: Photo
+  ): Promise<void> {
+
     const nomeArquivo = await this.salvarFoto(photo);
 
-    const dataCriacao = new Date();
-    const dataValidade = this.calcularDataValidade(dataCriacao, tipo);
+    const dataValidade = this.calcularDataValidade(dataReceita, tipo);
 
     const nova: Receita = {
-      id: Date.now(), // aqui não vai para nenhum plugin nativo, só é chave local — sem problema
+      // timestamp em segundos: cabe dentro do limite de 32 bits
+      // exigido pelo plugin de notificações nativas
+      id: Math.floor(Date.now() / 1000),
       nome,
       tipo,
-      dataCriacao: dataCriacao.toISOString(),
+      dataReceita: dataReceita.toISOString(),
+      dataCriacao: new Date().toISOString(),
       dataValidade: dataValidade.toISOString(),
       fotoNomeArquivo: nomeArquivo
     };
@@ -161,6 +291,8 @@ export class ReceitasService {
     const receitas = this.listar();
     receitas.push(nova);
     this.salvarLista(receitas);
+
+    await this.agendarNotificacaoVencimento(nova);
   }
 
   // =====================================================
@@ -173,6 +305,7 @@ export class ReceitasService {
 
     if (receita) {
       await this.excluirArquivoFoto(receita.fotoNomeArquivo);
+      await this.cancelarNotificacaoVencimento(receita);
     }
 
     this.salvarLista(receitas.filter(r => r.id !== id));

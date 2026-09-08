@@ -1,4 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  AfterViewInit,
+  OnDestroy,
+  ElementRef,
+  ViewChild
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -16,7 +23,9 @@ import {
   IonDatetime,
   IonInput,
   IonTextarea,
-  ToastController
+  ToastController,
+  IonFab,
+  IonFabButton
 } from '@ionic/angular/standalone';
 
 import { addIcons } from 'ionicons';
@@ -55,10 +64,12 @@ interface DiaSemana {
     IonButtons,
     IonDatetime,
     IonInput,
-    IonTextarea
+    IonTextarea,
+    IonFab,
+    IonFabButton
   ]
 })
-export class LembretesPage implements OnInit {
+export class LembretesPage implements OnInit, AfterViewInit, OnDestroy {
 
   lembretes: Lembrete[] = [];
 
@@ -85,6 +96,13 @@ export class LembretesPage implements OnInit {
     { numero: 7, letra: 'S' }
   ];
 
+  // =====================================================
+  // POSICIONAMENTO DO FAB ACIMA DO FOOTER GLOBAL
+  // =====================================================
+
+  @ViewChild('fabLembretes', { read: ElementRef })
+  fabLembretes!: ElementRef<HTMLElement>;
+
   constructor(
     private lembretesService: LembretesService,
     private toastController: ToastController
@@ -101,6 +119,31 @@ export class LembretesPage implements OnInit {
     await this.lembretesService.inicializar();
     this.carregarLembretes();
   }
+
+  ngAfterViewInit() {
+    this.ajustarPosicaoFab();
+    window.addEventListener('resize', this.ajustarPosicaoFab);
+  }
+
+  ngOnDestroy() {
+    window.removeEventListener('resize', this.ajustarPosicaoFab);
+  }
+
+  private ajustarPosicaoFab = () => {
+    // pequeno delay para garantir que o footer global já foi renderizado
+    setTimeout(() => {
+      const footer = document.querySelector('ion-footer') as HTMLElement | null;
+
+      if (!footer || !this.fabLembretes) {
+        return;
+      }
+
+      const alturaFooter = footer.offsetHeight;
+
+      // 16px de respiro extra acima do footer
+      this.fabLembretes.nativeElement.style.marginBottom = `${alturaFooter + 16}px`;
+    }, 0);
+  };
 
   carregarLembretes() {
     this.lembretes = this.lembretesService
@@ -142,8 +185,7 @@ export class LembretesPage implements OnInit {
   }
 
   private gerarId(): number {
-  // timestamp em segundos cabe dentro do limite de 32 bits que o plugin exige
-  return Math.floor(Date.now() / 1000);
+    return Math.floor(Date.now() / 1000);
   }
 
   novoLembrete() {

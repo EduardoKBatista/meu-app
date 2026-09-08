@@ -35,7 +35,7 @@ import {
   cameraOutline,
   closeOutline,
   trashOutline,
-  chevronUpOutline
+  chevronForwardOutline
 } from 'ionicons/icons';
 
 import { Receita, TipoReceita } from '../models/receita';
@@ -76,11 +76,18 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
 
   nome = '';
   tipo: TipoReceita = 'antibiotico';
+  dataReceita = ''; // formato 'yyyy-MM-dd', vindo do <ion-input type="date">
   salvando = false;
 
   modalFormAberto = false;
   modalFotoAberto = false;
   fotoSelecionadaUrl = '';
+
+  // =====================================================
+  // PAINEL LATERAL "REGISTRO"
+  // =====================================================
+
+  painelAberto = false;
 
   @ViewChild('painelSheet', { read: ElementRef })
   painelSheet!: ElementRef<HTMLElement>;
@@ -90,16 +97,10 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
 
   private gesture?: Gesture;
 
-  private readonly ALTURA_FECHADA = 90;
+  private readonly LARGURA_CONTEUDO = 260;
 
-  // margem de segurança no topo, para o painel aberto nunca
-  // encostar no cabeçalho — ajuste este valor se ainda cobrir demais
-  private readonly MARGEM_TOPO = 80;
-
-  // calculada dinamicamente em ngAfterViewInit, com base na tela real
-  private ALTURA_ABERTA = 420;
-
-  private alturaAtual = this.ALTURA_FECHADA;
+  private houveArrasto = false;
+  private ignorarProximoClique = false;
 
   constructor(
     private receitasService: ReceitasService,
@@ -110,46 +111,45 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
       cameraOutline,
       closeOutline,
       trashOutline,
-      chevronUpOutline
+      chevronForwardOutline
     });
   }
 
   async ngOnInit() {
+    await this.receitasService.inicializarNotificacoes();
     await this.carregarReceitas();
   }
 
   ngAfterViewInit() {
-    this.calcularAlturaMaxima();
     this.configurarArrasto();
-
-    // recalcula se o usuário girar a tela ou ela for redimensionada
-    window.addEventListener('resize', this.calcularAlturaMaxima);
+    this.mostrarDicaDeUso();
   }
 
   ngOnDestroy() {
     this.gesture?.destroy();
-    window.removeEventListener('resize', this.calcularAlturaMaxima);
   }
 
   // =====================================================
-  // ALTURA MÁXIMA DO PAINEL (calculada com base na tela real)
+  // DICA VISUAL: espiadinha automática ao abrir a página
   // =====================================================
 
-  private calcularAlturaMaxima = () => {
-    const alturaTela = window.innerHeight;
-
-    this.ALTURA_ABERTA = alturaTela - this.MARGEM_TOPO;
-
-    // se o painel estava aberto quando a tela mudou de tamanho,
-    // reaplica a nova altura máxima
-    if (this.alturaAtual > this.ALTURA_FECHADA && this.painelSheet) {
-      this.alturaAtual = this.ALTURA_ABERTA;
-      this.painelSheet.nativeElement.style.height = `${this.ALTURA_ABERTA}px`;
+  private mostrarDicaDeUso() {
+    if (!this.painelSheet) {
+      return;
     }
-  };
+
+    setTimeout(() => {
+      const elemento = this.painelSheet.nativeElement;
+      elemento.classList.add('dica-abrir');
+
+      setTimeout(() => {
+        elemento.classList.remove('dica-abrir');
+      }, 700);
+    }, 600);
+  }
 
   // =====================================================
-  // ARRASTO / TOQUE DO PAINEL
+  // ARRASTO HORIZONTAL DO PAINEL
   // =====================================================
 
   private configurarArrasto() {
@@ -159,30 +159,52 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
 
     const elementoPainel = this.painelSheet.nativeElement;
 
-    elementoPainel.style.height = `${this.ALTURA_FECHADA}px`;
-
     this.gesture = this.gestureCtrl.create({
       el: this.alcaSheet.nativeElement,
-      gestureName: 'arrastar-painel-receitas',
-      direction: 'y',
+      gestureName: 'arrastar-painel-receitas-lateral',
+      direction: 'x',
+      threshold: 0,
+      disableScroll: true,
+      onStart: () => {
+        this.houveArrasto = false;
+        elementoPainel.classList.add('arrastando');
+      },
       onMove: evento => {
-        const novaAltura = this.alturaAtual - evento.deltaY;
+        if (Math.abs(evento.deltaX) > 5) {
+          this.houveArrasto = true;
+        }
 
-        const alturaLimitada = Math.min(
-          Math.max(novaAltura, this.ALTURA_FECHADA),
-          this.ALTURA_ABERTA
+        const deslocamentoBase = this.painelAberto
+          ? 0
+          : -this.LARGURA_CONTEUDO;
+
+        const novoDeslocamento = deslocamentoBase + evento.deltaX;
+
+        const limitado = Math.min(
+          Math.max(novoDeslocamento, -this.LARGURA_CONTEUDO),
+          0
         );
 
-        elementoPainel.style.height = `${alturaLimitada}px`;
+        elementoPainel.style.transform = `translateX(${limitado}px)`;
       },
       onEnd: evento => {
-        const alturaFinal = this.alturaAtual - evento.deltaY;
-        const meio = (this.ALTURA_FECHADA + this.ALTURA_ABERTA) / 2;
+        elementoPainel.classList.remove('arrastando');
+        elementoPainel.style.transform = '';
 
-        this.alturaAtual =
-          alturaFinal > meio ? this.ALTURA_ABERTA : this.ALTURA_FECHADA;
+        if (!this.houveArrasto) {
+          return;
+        }
 
-        elementoPainel.style.height = `${this.alturaAtual}px`;
+        const deslocamentoBase = this.painelAberto
+          ? 0
+          : -this.LARGURA_CONTEUDO;
+
+        const deslocamentoFinal = deslocamentoBase + evento.deltaX;
+
+        this.painelAberto =
+          deslocamentoFinal > -this.LARGURA_CONTEUDO / 2;
+
+        this.ignorarProximoClique = true;
       }
     });
 
@@ -190,19 +212,17 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   alternarPainel() {
-    if (!this.painelSheet) {
+    if (this.ignorarProximoClique) {
+      this.ignorarProximoClique = false;
       return;
     }
 
-    const elementoPainel = this.painelSheet.nativeElement;
-
-    this.alturaAtual =
-      this.alturaAtual === this.ALTURA_FECHADA
-        ? this.ALTURA_ABERTA
-        : this.ALTURA_FECHADA;
-
-    elementoPainel.style.height = `${this.alturaAtual}px`;
+    this.painelAberto = !this.painelAberto;
   }
+
+  // =====================================================
+  // CARREGAMENTO DA LISTA
+  // =====================================================
 
   async carregarReceitas() {
     const lista = this.receitasService
@@ -231,6 +251,18 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     await t.present();
   }
 
+  private hojeISO(): string {
+    const hoje = new Date();
+    const ano = hoje.getFullYear();
+    const mes = (hoje.getMonth() + 1).toString().padStart(2, '0');
+    const dia = hoje.getDate().toString().padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
+  }
+
+  // =====================================================
+  // FLUXO: TIRAR FOTO -> FORMULÁRIO -> SALVAR
+  // =====================================================
+
   async iniciarNovaReceita() {
     try {
       const foto = await this.receitasService.tirarFoto();
@@ -240,6 +272,7 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
 
       this.nome = '';
       this.tipo = 'antibiotico';
+      this.dataReceita = this.hojeISO();
       this.modalFormAberto = true;
 
     } catch (erro) {
@@ -263,7 +296,12 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     }
 
     if (!this.nome.trim()) {
-      await this.toast('Informe o nome da receita.');
+      await this.toast('Informe o nome do medicamento.');
+      return;
+    }
+
+    if (!this.dataReceita) {
+      await this.toast('Informe a data da receita.');
       return;
     }
 
@@ -275,9 +313,14 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     this.salvando = true;
 
     try {
+      // 'T00:00:00' evita que o fuso horário jogue a data para o dia
+      // anterior, o que aconteceria com new Date('yyyy-MM-dd') puro
+      const dataReceitaObj = new Date(`${this.dataReceita}T00:00:00`);
+
       await this.receitasService.adicionar(
         this.nome.trim(),
         this.tipo,
+        dataReceitaObj,
         this.fotoTemporaria
       );
 
@@ -296,6 +339,10 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  // =====================================================
+  // VISUALIZAR FOTO EM TELA CHEIA
+  // =====================================================
+
   abrirFoto(receita: Receita) {
     this.fotoSelecionadaUrl = receita.fotoWebPath || '';
     this.modalFotoAberto = true;
@@ -305,6 +352,10 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     this.modalFotoAberto = false;
     this.fotoSelecionadaUrl = '';
   }
+
+  // =====================================================
+  // EXCLUIR
+  // =====================================================
 
   async excluirReceita(receita: Receita, evento: Event) {
     evento.stopPropagation();
@@ -328,6 +379,10 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
       await this.toast('Não foi possível excluir a receita.');
     }
   }
+
+  // =====================================================
+  // HELPERS PARA O TEMPLATE
+  // =====================================================
 
   estaVencida(receita: Receita): boolean {
     return this.receitasService.estaVencida(receita);

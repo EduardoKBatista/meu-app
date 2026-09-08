@@ -63,20 +63,13 @@
   </div>
 
 
-  <!-- BOTÃO ADICIONAR -->
+<!-- BOTÃO ADICIONAR -->
 
-  <ion-button
-    class="botao-adicionar"
-    shape="round"
-    (click)="novoLembrete()"
-  >
-
-    <ion-icon
-      name="add-outline"
-      slot="icon-only"
-    ></ion-icon>
-
-  </ion-button>
+<ion-fab class="fab-lembretes" vertical="bottom" horizontal="end" slot="fixed">
+  <ion-fab-button (click)="novoLembrete()">
+    <ion-icon name="add-outline"></ion-icon>
+  </ion-fab-button>
+</ion-fab>
 
 
   <!-- MODAL -->

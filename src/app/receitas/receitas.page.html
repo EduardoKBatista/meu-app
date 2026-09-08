@@ -1,4 +1,5 @@
 <ion-header>
+
 </ion-header>
 
 <ion-content class="ion-padding tela-receitas">
@@ -33,76 +34,88 @@
     </ion-fab-button>
   </ion-fab>
 
-  <!-- PAINEL "REGISTRO" -->
-  <!-- slot="fixed" usa o mesmo sistema de posicionamento nativo do ion-fab,
-       que já respeita o espaço do ion-footer automaticamente -->
-  <div class="painel-registro" slot="fixed" #painelSheet>
+  <!-- PAINEL LATERAL "REGISTRO" -->
+  <div
+    class="painel-registro"
+    slot="fixed"
+    [class.aberto]="painelAberto"
+    #painelSheet
+  >
 
-    <div class="area-toque-arrasto" #alcaSheet (click)="alternarPainel()">
-      <div class="alca"></div>
+    <div class="alca-lateral" #alcaSheet (click)="alternarPainel()">
+      <ion-icon name="chevron-forward-outline"></ion-icon>
+      <span class="texto-alca">Receitas</span>
+    </div>
+
+    <div class="conteudo-painel">
       <h2>Registro</h2>
-    </div>
 
-    <div class="linha-cabecalho">
-      <span>Nome da receita</span>
-      <span>Prazo de validade</span>
-    </div>
-
-    <div class="conteudo-scroll">
-      <div class="linha-receita" *ngFor="let receita of receitas">
-        <span class="nome">{{ receita.nome }}</span>
-        <span class="prazo" [class.alerta]="diasRestantes(receita) <= 5">
-          {{ estaVencida(receita) ? 'Vencida' : diasRestantes(receita) + ' dias' }}
-        </span>
+      <div class="linha-cabecalho">
+        <span>Nome da receita</span>
+        <span>Prazo</span>
       </div>
 
-      <p class="mensagem-vazia" *ngIf="receitas.length === 0">
-        Nenhuma receita registrada ainda.
-      </p>
+      <div class="conteudo-scroll">
+        <div class="linha-receita" *ngFor="let receita of receitas">
+          <span class="nome">{{ receita.nome }}</span>
+          <span class="prazo" [class.alerta]="diasRestantes(receita) <= 5">
+            {{ estaVencida(receita) ? 'Vencida' : diasRestantes(receita) + ' dias' }}
+          </span>
+        </div>
+
+        <p class="mensagem-vazia" *ngIf="receitas.length === 0">
+          Nenhuma receita registrada ainda.
+        </p>
+      </div>
     </div>
   </div>
 
-  <!-- MODAL: FORMULÁRIO (NOME + TIPO) APÓS TIRAR A FOTO -->
-  <ion-modal [isOpen]="modalFormAberto" (didDismiss)="fecharFormulario()">
-    <ng-template>
-      <ion-header>
-        <ion-toolbar>
-          <ion-title>Nova receita</ion-title>
-          <ion-buttons slot="end">
-            <ion-button (click)="fecharFormulario()">
-              <ion-icon name="close-outline"></ion-icon>
-            </ion-button>
-          </ion-buttons>
-        </ion-toolbar>
-      </ion-header>
+<!-- MODAL: FORMULÁRIO (NOME + DATA + TIPO) APÓS TIRAR A FOTO -->
+<ion-modal [isOpen]="modalFormAberto" (didDismiss)="fecharFormulario()">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar>
+        <ion-title>Nova receita</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="fecharFormulario()">
+            <ion-icon name="close-outline"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
 
-      <ion-content class="ion-padding">
-        <img
-          *ngIf="fotoTemporariaPreview"
-          [src]="fotoTemporariaPreview"
-          class="preview-foto"
-        />
+    <ion-content class="ion-padding">
+      <img
+        *ngIf="fotoTemporariaPreview"
+        [src]="fotoTemporariaPreview"
+        class="preview-foto"
+      />
 
-        <ion-item>
-          <ion-label position="stacked">Nome da receita</ion-label>
-          <ion-input [(ngModel)]="nome" placeholder="Ex: Amoxicilina 500mg"></ion-input>
-        </ion-item>
+      <ion-item>
+        <ion-label position="stacked">Nome do medicamento</ion-label>
+        <ion-input [(ngModel)]="nome" placeholder="Ex: Amoxicilina 500mg"></ion-input>
+      </ion-item>
 
-        <ion-item>
-          <ion-label position="stacked">Tipo</ion-label>
-          <ion-select [(ngModel)]="tipo" interface="action-sheet">
-            <ion-select-option value="antibiotico">Antibiótico (10 dias)</ion-select-option>
-            <ion-select-option value="psicotropico">Psicotrópico (30 dias)</ion-select-option>
-            <ion-select-option value="farmacia_popular">Farmácia popular (180 dias)</ion-select-option>
-          </ion-select>
-        </ion-item>
+      <ion-item>
+        <ion-label position="stacked">Data da receita</ion-label>
+        <ion-input type="date" [(ngModel)]="dataReceita"></ion-input>
+      </ion-item>
 
-        <ion-button expand="block" class="ion-margin-top" (click)="confirmarReceita()" [disabled]="salvando">
-          Salvar receita
-        </ion-button>
-      </ion-content>
-    </ng-template>
-  </ion-modal>
+      <ion-item>
+        <ion-label position="stacked">Tipo</ion-label>
+        <ion-select [(ngModel)]="tipo" interface="action-sheet">
+          <ion-select-option value="antibiotico">Antibiótico (10 dias)</ion-select-option>
+          <ion-select-option value="psicotropico">Psicotrópico (30 dias)</ion-select-option>
+          <ion-select-option value="farmacia_popular">Farmácia popular (180 dias)</ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-button expand="block" class="ion-margin-top" (click)="confirmarReceita()" [disabled]="salvando">
+        Salvar receita
+      </ion-button>
+    </ion-content>
+  </ng-template>
+</ion-modal>
 
   <!-- MODAL: FOTO EM TELA CHEIA -->
   <ion-modal [isOpen]="modalFotoAberto" (didDismiss)="fecharFoto()">

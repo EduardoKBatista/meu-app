@@ -66,26 +66,9 @@
 /* BOTÃO + */
 /* ================================= */
 
-.botao-adicionar {
-  position: fixed;
-  z-index: 9999;
-
-  right: 20px;
-  bottom: 80px;
-
-  width: 56px;
-  height: 56px;
-
-  --border-radius: 50%;
-  --padding-start: 0;
-  --padding-end: 0;
-
-  margin: 0;
-}
-
-/* Garante que o ícone apareça */
-.botao-adicionar ion-icon {
-  font-size: 28px;
+.fab-lembretes {
+  z-index: 20;
+  margin-bottom: 100px; // respiro acima do menu de navegação global
 }
 
 /* ================================= */
