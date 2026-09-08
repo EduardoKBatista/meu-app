@@ -1,10 +1,126 @@
-<ion-header [translucent]="true">
+<ion-header>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">receitas</ion-title>
-    </ion-toolbar>
-  </ion-header>
+<ion-content class="ion-padding tela-receitas">
+
+  <!-- GALERIA -->
+  <div class="galeria" *ngIf="receitas.length > 0; else vazio">
+    <div
+      class="item-foto"
+      *ngFor="let receita of receitas"
+      (click)="abrirFoto(receita)"
+    >
+      <img [src]="receita.fotoWebPath" [alt]="receita.nome" />
+
+      <button class="botao-excluir" (click)="excluirReceita(receita, $event)">
+        <ion-icon name="trash-outline"></ion-icon>
+      </button>
+
+      <span class="legenda">{{ receita.nome }}</span>
+    </div>
+  </div>
+
+  <ng-template #vazio>
+    <p class="mensagem-vazia">
+      Nenhuma receita cadastrada. Toque no botão de câmera para adicionar.
+    </p>
+  </ng-template>
+
+  <!-- BOTÃO FLUTUANTE: NOVA RECEITA -->
+  <ion-fab class="fab-receitas" vertical="bottom" horizontal="end" slot="fixed">
+    <ion-fab-button (click)="iniciarNovaReceita()">
+      <ion-icon name="camera-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+
+  <!-- PAINEL "REGISTRO" -->
+  <!-- slot="fixed" usa o mesmo sistema de posicionamento nativo do ion-fab,
+       que já respeita o espaço do ion-footer automaticamente -->
+  <div class="painel-registro" slot="fixed" #painelSheet>
+
+    <div class="area-toque-arrasto" #alcaSheet (click)="alternarPainel()">
+      <div class="alca"></div>
+      <h2>Registro</h2>
+    </div>
+
+    <div class="linha-cabecalho">
+      <span>Nome da receita</span>
+      <span>Prazo de validade</span>
+    </div>
+
+    <div class="conteudo-scroll">
+      <div class="linha-receita" *ngFor="let receita of receitas">
+        <span class="nome">{{ receita.nome }}</span>
+        <span class="prazo" [class.alerta]="diasRestantes(receita) <= 5">
+          {{ estaVencida(receita) ? 'Vencida' : diasRestantes(receita) + ' dias' }}
+        </span>
+      </div>
+
+      <p class="mensagem-vazia" *ngIf="receitas.length === 0">
+        Nenhuma receita registrada ainda.
+      </p>
+    </div>
+  </div>
+
+  <!-- MODAL: FORMULÁRIO (NOME + TIPO) APÓS TIRAR A FOTO -->
+  <ion-modal [isOpen]="modalFormAberto" (didDismiss)="fecharFormulario()">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Nova receita</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="fecharFormulario()">
+              <ion-icon name="close-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="ion-padding">
+        <img
+          *ngIf="fotoTemporariaPreview"
+          [src]="fotoTemporariaPreview"
+          class="preview-foto"
+        />
+
+        <ion-item>
+          <ion-label position="stacked">Nome da receita</ion-label>
+          <ion-input [(ngModel)]="nome" placeholder="Ex: Amoxicilina 500mg"></ion-input>
+        </ion-item>
+
+        <ion-item>
+          <ion-label position="stacked">Tipo</ion-label>
+          <ion-select [(ngModel)]="tipo" interface="action-sheet">
+            <ion-select-option value="antibiotico">Antibiótico (10 dias)</ion-select-option>
+            <ion-select-option value="psicotropico">Psicotrópico (30 dias)</ion-select-option>
+            <ion-select-option value="farmacia_popular">Farmácia popular (180 dias)</ion-select-option>
+          </ion-select>
+        </ion-item>
+
+        <ion-button expand="block" class="ion-margin-top" (click)="confirmarReceita()" [disabled]="salvando">
+          Salvar receita
+        </ion-button>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <!-- MODAL: FOTO EM TELA CHEIA -->
+  <ion-modal [isOpen]="modalFotoAberto" (didDismiss)="fecharFoto()">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-buttons slot="end">
+            <ion-button (click)="fecharFoto()">
+              <ion-icon name="close-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="ion-padding foto-tela-cheia">
+        <img [src]="fotoSelecionadaUrl" />
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
 </ion-content>

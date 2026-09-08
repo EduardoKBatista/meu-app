@@ -1,0 +1,177 @@
+.tela-receitas {
+  --background: #0f2a4a;
+}
+
+.galeria {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 4px 4px 140px;
+}
+
+.item-foto {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #1c3a5e;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .botao-excluir {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: rgba(0, 0, 0, 0.5);
+    border: none;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .legenda {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.55);
+    color: white;
+    font-size: 11px;
+    padding: 3px 4px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.mensagem-vazia {
+  text-align: center;
+  opacity: 0.6;
+  color: white;
+  margin-top: 40px;
+}
+
+// ===== BOTÃO FLUTUANTE =====
+// slot="fixed" já posiciona certo em relação ao footer;
+// só sobe um pouco para não colidir com o painel fechado.
+
+.fab-receitas {
+  z-index: 20;
+  margin-bottom: 100px;
+}
+
+// ===== PAINEL "REGISTRO" =====
+// slot="fixed" faz o Ionic posicionar este elemento dentro da
+// área útil do ion-content, já descontando o ion-footer sozinho.
+// Por isso usamos position: absolute (não fixed) com bottom: 0,
+// relativo ao contêiner interno que o Ionic cria para slot="fixed".
+
+.painel-registro {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #143254;
+  border-radius: 16px 16px 0 0;
+  overflow: hidden;
+  z-index: 10;
+
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.3);
+
+  .area-toque-arrasto {
+    padding-top: 14px;
+    padding-bottom: 10px;
+    cursor: grab;
+    touch-action: none;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .alca {
+    width: 44px;
+    height: 5px;
+    background: rgba(255, 255, 255, 0.4);
+    border-radius: 3px;
+  }
+
+  h2 {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 8px 0 0;
+    color: white;
+    align-self: flex-start;
+  }
+
+  .conteudo-scroll {
+    overflow-y: auto;
+    flex: 1;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+.linha-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  opacity: 0.6;
+  color: white;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  margin-bottom: 4px;
+}
+
+.linha-receita {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: white;
+
+  .nome {
+    font-size: 14px;
+  }
+
+  .prazo {
+    font-size: 14px;
+    opacity: 0.85;
+
+    &.alerta {
+      color: #ff5a5f;
+      font-weight: 600;
+      opacity: 1;
+    }
+  }
+}
+
+.preview-foto {
+  width: 100%;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.foto-tela-cheia {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+}
