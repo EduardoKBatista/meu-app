@@ -19,14 +19,26 @@ export class ReceitasService {
 
   private inicializado = false;
 
-  // quantos dias antes do vencimento o alerta deve disparar
-  private readonly ALERTA_DIAS_ANTES = 3;
+  // ⚠️ MODO DE TESTE: prazos em MINUTOS em vez de DIAS.
+  // Voltar para "false" antes de lançar o app de verdade.
+  private readonly MODO_TESTE = false;
 
-  // =====================================================
-  // PRAZOS DE VALIDADE POR TIPO
-  // =====================================================
+  private readonly ALERTA_DIAS_ANTES = this.MODO_TESTE ? 2 : 3;
 
   private diasValidadePorTipo(tipo: TipoReceita): number {
+    if (this.MODO_TESTE) {
+      switch (tipo) {
+        case 'antibiotico':
+          return 5;
+        case 'psicotropico':
+          return 10;
+        case 'farmacia_popular':
+          return 15;
+        default:
+          return 0;
+      }
+    }
+
     switch (tipo) {
       case 'antibiotico':
         return 10;
@@ -39,16 +51,18 @@ export class ReceitasService {
     }
   }
 
-  calcularDataValidade(dataReceita: Date, tipo: TipoReceita): Date {
-    const dias = this.diasValidadePorTipo(tipo);
-    const data = new Date(dataReceita);
-    data.setDate(data.getDate() + dias);
+  calcularDataValidade(dataBase: Date, tipo: TipoReceita): Date {
+    const quantidade = this.diasValidadePorTipo(tipo);
+    const data = new Date(dataBase);
+
+    if (this.MODO_TESTE) {
+      data.setMinutes(data.getMinutes() + quantidade);
+    } else {
+      data.setDate(data.getDate() + quantidade);
+    }
+
     return data;
   }
-
-  // =====================================================
-  // NOTIFICAÇÕES
-  // =====================================================
 
   async inicializarNotificacoes(): Promise<boolean> {
     if (this.inicializado) {
@@ -77,7 +91,6 @@ export class ReceitasService {
         vibration: true
       });
 
-      // Android 12+
       try {
         const exato = await LocalNotifications.checkExactNotificationSetting();
 
@@ -105,11 +118,14 @@ export class ReceitasService {
     const dataValidade = new Date(receita.dataValidade);
 
     const dataAlerta = new Date(dataValidade);
-    dataAlerta.setDate(dataAlerta.getDate() - this.ALERTA_DIAS_ANTES);
-    dataAlerta.setHours(9, 0, 0, 0);
 
-    // se a data de alerta já passou (ex: prazo curto ou receita cadastrada
-    // em cima da hora), não faz sentido agendar uma notificação no passado
+    if (this.MODO_TESTE) {
+      dataAlerta.setMinutes(dataAlerta.getMinutes() - this.ALERTA_DIAS_ANTES);
+    } else {
+      dataAlerta.setDate(dataAlerta.getDate() - this.ALERTA_DIAS_ANTES);
+      dataAlerta.setHours(9, 0, 0, 0);
+    }
+
     if (dataAlerta.getTime() <= Date.now()) {
       console.warn(
         'Data de alerta já passou, notificação não agendada:',
@@ -125,8 +141,9 @@ export class ReceitasService {
             id: receita.id,
             title: '⏰ Receita perto de vencer',
             body:
-              `A receita "${receita.nome}" vence em ${this.ALERTA_DIAS_ANTES} ` +
-              `dia(s), no dia ${dataValidade.toLocaleDateString('pt-BR')}.`,
+              `A receita "${receita.nome}" vence em breve, ` +
+              `no dia ${dataValidade.toLocaleDateString('pt-BR')} às ` +
+              `${dataValidade.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.`,
             channelId: this.canalId,
             schedule: {
               at: dataAlerta,
@@ -157,10 +174,6 @@ export class ReceitasService {
     }
   }
 
-  // =====================================================
-  // CÂMERA
-  // =====================================================
-
   async tirarFoto(): Promise<Photo> {
     return Camera.getPhoto({
       quality: 80,
@@ -169,10 +182,6 @@ export class ReceitasService {
       source: CameraSource.Camera
     });
   }
-
-  // =====================================================
-  // ARMAZENAMENTO DA FOTO (arquivo permanente)
-  // =====================================================
 
   private async salvarFoto(photo: Photo): Promise<string> {
     const base64Data = await this.converterParaBase64(photo);
@@ -228,10 +237,6 @@ export class ReceitasService {
     }
   }
 
-  // =====================================================
-  // LOCAL STORAGE (metadados)
-  // =====================================================
-
   listar(): Receita[] {
     const dados = localStorage.getItem(this.chave);
 
@@ -262,7 +267,7 @@ export class ReceitasService {
   }
 
   // =====================================================
-  // ADICIONAR
+  // ADICIONAR — ponto crítico da correção
   // =====================================================
 
   async adicionar(
@@ -274,11 +279,14 @@ export class ReceitasService {
 
     const nomeArquivo = await this.salvarFoto(photo);
 
-    const dataValidade = this.calcularDataValidade(dataReceita, tipo);
+    // Em MODO_TESTE, ignora a data digitada (que é sempre 00:00 do dia)
+    // e usa o instante exato do cadastro, senão prazos de minutos
+    // já nasceriam vencidos.
+    const dataBaseCalculo = this.MODO_TESTE ? new Date() : dataReceita;
+
+    const dataValidade = this.calcularDataValidade(dataBaseCalculo, tipo);
 
     const nova: Receita = {
-      // timestamp em segundos: cabe dentro do limite de 32 bits
-      // exigido pelo plugin de notificações nativas
       id: Math.floor(Date.now() / 1000),
       nome,
       tipo,
@@ -295,10 +303,6 @@ export class ReceitasService {
     await this.agendarNotificacaoVencimento(nova);
   }
 
-  // =====================================================
-  // EXCLUIR
-  // =====================================================
-
   async excluir(id: number) {
     const receitas = this.listar();
     const receita = receitas.find(r => r.id === id);
@@ -310,10 +314,6 @@ export class ReceitasService {
 
     this.salvarLista(receitas.filter(r => r.id !== id));
   }
-
-  // =====================================================
-  // STATUS DE VALIDADE
-  // =====================================================
 
   estaVencida(receita: Receita): boolean {
     return new Date(receita.dataValidade).getTime() < Date.now();

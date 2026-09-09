@@ -12,6 +12,7 @@
       (click)="abrirFoto(receita)"
     >
       <img [src]="receita.fotoWebPath" [alt]="receita.nome" />
+      <h1>{{ receita.nome }}</h1>
 
       <button class="botao-excluir" (click)="excluirReceita(receita, $event)">
         <ion-icon name="trash-outline"></ion-icon>

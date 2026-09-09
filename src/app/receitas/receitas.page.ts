@@ -76,16 +76,12 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
 
   nome = '';
   tipo: TipoReceita = 'antibiotico';
-  dataReceita = ''; // formato 'yyyy-MM-dd', vindo do <ion-input type="date">
+  dataReceita = '';
   salvando = false;
 
   modalFormAberto = false;
   modalFotoAberto = false;
   fotoSelecionadaUrl = '';
-
-  // =====================================================
-  // PAINEL LATERAL "REGISTRO"
-  // =====================================================
 
   painelAberto = false;
 
@@ -129,10 +125,6 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     this.gesture?.destroy();
   }
 
-  // =====================================================
-  // DICA VISUAL: espiadinha automática ao abrir a página
-  // =====================================================
-
   private mostrarDicaDeUso() {
     if (!this.painelSheet) {
       return;
@@ -147,10 +139,6 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
       }, 700);
     }, 600);
   }
-
-  // =====================================================
-  // ARRASTO HORIZONTAL DO PAINEL
-  // =====================================================
 
   private configurarArrasto() {
     if (!this.painelSheet || !this.alcaSheet) {
@@ -220,10 +208,6 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     this.painelAberto = !this.painelAberto;
   }
 
-  // =====================================================
-  // CARREGAMENTO DA LISTA
-  // =====================================================
-
   async carregarReceitas() {
     const lista = this.receitasService
       .listar()
@@ -243,7 +227,7 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
   private async toast(mensagem: string) {
     const t = await this.toastController.create({
       message: mensagem,
-      duration: 2000,
+      duration: 4000,
       position: 'bottom',
       buttons: [{ text: 'OK', role: 'cancel' }]
     });
@@ -258,10 +242,6 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     const dia = hoje.getDate().toString().padStart(2, '0');
     return `${ano}-${mes}-${dia}`;
   }
-
-  // =====================================================
-  // FLUXO: TIRAR FOTO -> FORMULÁRIO -> SALVAR
-  // =====================================================
 
   async iniciarNovaReceita() {
     try {
@@ -313,8 +293,6 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     this.salvando = true;
 
     try {
-      // 'T00:00:00' evita que o fuso horário jogue a data para o dia
-      // anterior, o que aconteceria com new Date('yyyy-MM-dd') puro
       const dataReceitaObj = new Date(`${this.dataReceita}T00:00:00`);
 
       await this.receitasService.adicionar(
@@ -339,10 +317,6 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  // =====================================================
-  // VISUALIZAR FOTO EM TELA CHEIA
-  // =====================================================
-
   abrirFoto(receita: Receita) {
     this.fotoSelecionadaUrl = receita.fotoWebPath || '';
     this.modalFotoAberto = true;
@@ -352,10 +326,6 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     this.modalFotoAberto = false;
     this.fotoSelecionadaUrl = '';
   }
-
-  // =====================================================
-  // EXCLUIR
-  // =====================================================
 
   async excluirReceita(receita: Receita, evento: Event) {
     evento.stopPropagation();
@@ -379,10 +349,6 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
       await this.toast('Não foi possível excluir a receita.');
     }
   }
-
-  // =====================================================
-  // HELPERS PARA O TEMPLATE
-  // =====================================================
 
   estaVencida(receita: Receita): boolean {
     return this.receitasService.estaVencida(receita);
