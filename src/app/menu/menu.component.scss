@@ -20,6 +20,10 @@
   z-index: 9999;
 }
 
+ion-footer {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 .menu-item {
   position: relative;
 

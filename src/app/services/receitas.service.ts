@@ -267,7 +267,7 @@ export class ReceitasService {
   }
 
   // =====================================================
-  // ADICIONAR — ponto crítico da correção
+  // ADICIONAR
   // =====================================================
 
   async adicionar(
@@ -279,11 +279,7 @@ export class ReceitasService {
 
     const nomeArquivo = await this.salvarFoto(photo);
 
-    // Em MODO_TESTE, ignora a data digitada (que é sempre 00:00 do dia)
-    // e usa o instante exato do cadastro, senão prazos de minutos
-    // já nasceriam vencidos.
     const dataBaseCalculo = this.MODO_TESTE ? new Date() : dataReceita;
-
     const dataValidade = this.calcularDataValidade(dataBaseCalculo, tipo);
 
     const nova: Receita = {
@@ -302,6 +298,47 @@ export class ReceitasService {
 
     await this.agendarNotificacaoVencimento(nova);
   }
+
+  // =====================================================
+  // ATUALIZAR
+  // =====================================================
+
+  async atualizar(
+    receitaOriginal: Receita,
+    nome: string,
+    tipo: TipoReceita,
+    dataReceita: Date
+  ): Promise<void> {
+
+    await this.cancelarNotificacaoVencimento(receitaOriginal);
+
+    const dataBaseCalculo = this.MODO_TESTE ? new Date() : dataReceita;
+    const dataValidade = this.calcularDataValidade(dataBaseCalculo, tipo);
+
+    const receitas = this.listar();
+    const index = receitas.findIndex(r => r.id === receitaOriginal.id);
+
+    if (index === -1) {
+      return;
+    }
+
+    const atualizada: Receita = {
+      ...receitas[index],
+      nome,
+      tipo,
+      dataReceita: dataReceita.toISOString(),
+      dataValidade: dataValidade.toISOString()
+    };
+
+    receitas[index] = atualizada;
+    this.salvarLista(receitas);
+
+    await this.agendarNotificacaoVencimento(atualizada);
+  }
+
+  // =====================================================
+  // EXCLUIR
+  // =====================================================
 
   async excluir(id: number) {
     const receitas = this.listar();

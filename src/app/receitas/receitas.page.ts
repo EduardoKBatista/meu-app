@@ -35,7 +35,8 @@ import {
   cameraOutline,
   closeOutline,
   trashOutline,
-  chevronForwardOutline
+  chevronForwardOutline,
+  searchOutline
 } from 'ionicons/icons';
 
 import { Receita, TipoReceita } from '../models/receita';
@@ -80,8 +81,43 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
   salvando = false;
 
   modalFormAberto = false;
+
+  // =====================================================
+  // VISUALIZAÇÃO DA FOTO EM TELA CHEIA (COM ZOOM)
+  // =====================================================
+
   modalFotoAberto = false;
   fotoSelecionadaUrl = '';
+
+  @ViewChild('imagemZoom', { read: ElementRef })
+  imagemZoom!: ElementRef<HTMLImageElement>;
+
+  private escalaAtual = 1;
+  private readonly ESCALA_MAX = 4;
+  private readonly ESCALA_MIN = 1;
+
+  private posX = 0;
+  private posY = 0;
+
+  private distanciaInicialPinca = 0;
+  private escalaInicialPinca = 1;
+
+  private arrastandoImagem = false;
+  private ultimoToqueX = 0;
+  private ultimoToqueY = 0;
+
+  private ultimoTapTempo = 0;
+
+  // =====================================================
+  // EDIÇÃO
+  // =====================================================
+
+  modoEdicao = false;
+  receitaEditando: Receita | null = null;
+
+  // =====================================================
+  // PAINEL LATERAL "REGISTRO"
+  // =====================================================
 
   painelAberto = false;
 
@@ -107,7 +143,8 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
       cameraOutline,
       closeOutline,
       trashOutline,
-      chevronForwardOutline
+      chevronForwardOutline,
+      searchOutline
     });
   }
 
@@ -208,6 +245,10 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     this.painelAberto = !this.painelAberto;
   }
 
+  // =====================================================
+  // CARREGAMENTO DA LISTA
+  // =====================================================
+
   async carregarReceitas() {
     const lista = this.receitasService
       .listar()
@@ -227,7 +268,7 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
   private async toast(mensagem: string) {
     const t = await this.toastController.create({
       message: mensagem,
-      duration: 4000,
+      duration: 2000,
       position: 'bottom',
       buttons: [{ text: 'OK', role: 'cancel' }]
     });
@@ -243,9 +284,16 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     return `${ano}-${mes}-${dia}`;
   }
 
+  // =====================================================
+  // FLUXO: TIRAR FOTO -> FORMULÁRIO -> SALVAR (NOVA RECEITA)
+  // =====================================================
+
   async iniciarNovaReceita() {
     try {
       const foto = await this.receitasService.tirarFoto();
+
+      this.modoEdicao = false;
+      this.receitaEditando = null;
 
       this.fotoTemporaria = foto;
       this.fotoTemporariaPreview = foto.webPath || '';
@@ -260,6 +308,24 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  // =====================================================
+  // FLUXO: EDITAR RECEITA EXISTENTE (via clique na miniatura)
+  // =====================================================
+
+  editarReceita(receita: Receita) {
+    this.modoEdicao = true;
+    this.receitaEditando = receita;
+
+    this.nome = receita.nome;
+    this.tipo = receita.tipo;
+    this.dataReceita = receita.dataReceita.substring(0, 10);
+
+    this.fotoTemporaria = null;
+    this.fotoTemporariaPreview = receita.fotoWebPath || '';
+
+    this.modalFormAberto = true;
+  }
+
   fecharFormulario() {
     if (this.salvando) {
       return;
@@ -268,6 +334,8 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     this.modalFormAberto = false;
     this.fotoTemporaria = null;
     this.fotoTemporariaPreview = '';
+    this.modoEdicao = false;
+    this.receitaEditando = null;
   }
 
   async confirmarReceita() {
@@ -285,7 +353,7 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    if (!this.fotoTemporaria) {
+    if (!this.modoEdicao && !this.fotoTemporaria) {
       await this.toast('Nenhuma foto capturada.');
       return;
     }
@@ -295,19 +363,36 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     try {
       const dataReceitaObj = new Date(`${this.dataReceita}T00:00:00`);
 
-      await this.receitasService.adicionar(
-        this.nome.trim(),
-        this.tipo,
-        dataReceitaObj,
-        this.fotoTemporaria
-      );
+      if (this.modoEdicao && this.receitaEditando) {
 
-      await this.toast('Receita registrada!');
+        await this.receitasService.atualizar(
+          this.receitaEditando,
+          this.nome.trim(),
+          this.tipo,
+          dataReceitaObj
+        );
+
+        await this.toast('Receita atualizada!');
+
+      } else {
+
+        await this.receitasService.adicionar(
+          this.nome.trim(),
+          this.tipo,
+          dataReceitaObj,
+          this.fotoTemporaria!
+        );
+
+        await this.toast('Receita registrada!');
+      }
+
       await this.carregarReceitas();
 
       this.modalFormAberto = false;
       this.fotoTemporaria = null;
       this.fotoTemporariaPreview = '';
+      this.modoEdicao = false;
+      this.receitaEditando = null;
 
     } catch (erro) {
       console.error('Erro ao salvar receita:', erro);
@@ -317,15 +402,160 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  async excluirDoFormulario() {
+    if (!this.receitaEditando || this.receitaEditando.id === undefined) {
+      return;
+    }
+
+    const confirmar = confirm(
+      `Excluir a receita "${this.receitaEditando.nome}"?`
+    );
+
+    if (!confirmar) {
+      return;
+    }
+
+    try {
+      await this.receitasService.excluir(this.receitaEditando.id);
+      await this.carregarReceitas();
+
+      this.modalFormAberto = false;
+      this.modoEdicao = false;
+      this.receitaEditando = null;
+
+      await this.toast('Receita excluída.');
+
+    } catch (erro) {
+      console.error('Erro ao excluir receita:', erro);
+      await this.toast('Não foi possível excluir a receita.');
+    }
+  }
+
+  // =====================================================
+  // CLIQUE NA MINIATURA -> ABRE EDIÇÃO
+  // =====================================================
+
   abrirFoto(receita: Receita) {
-    this.fotoSelecionadaUrl = receita.fotoWebPath || '';
+    this.editarReceita(receita);
+  }
+
+  // =====================================================
+  // BOTÃO DE LUPA -> ABRE FOTO EM TELA CHEIA COM ZOOM
+  // =====================================================
+
+  verFotoTelaCheia(url: string, evento: Event) {
+    evento.stopPropagation();
+
+    this.fotoSelecionadaUrl = url;
+    this.resetarZoom();
     this.modalFotoAberto = true;
   }
 
-  fecharFoto() {
+  fecharFotoTelaCheia() {
     this.modalFotoAberto = false;
-    this.fotoSelecionadaUrl = '';
+    this.resetarZoom();
   }
+
+  private resetarZoom() {
+    this.escalaAtual = 1;
+    this.posX = 0;
+    this.posY = 0;
+    this.aplicarTransformacao();
+  }
+
+  private aplicarTransformacao() {
+    if (!this.imagemZoom) {
+      return;
+    }
+
+    this.imagemZoom.nativeElement.style.transform =
+      `translate(${this.posX}px, ${this.posY}px) scale(${this.escalaAtual})`;
+  }
+
+  // =====================================================
+  // GESTOS DE ZOOM: PINÇA (2 DEDOS), ARRASTAR E DUPLO TOQUE
+  // =====================================================
+
+  onTouchStart(evento: TouchEvent) {
+    if (evento.touches.length === 2) {
+      // início da pinça: guarda a distância entre os dois dedos
+      this.distanciaInicialPinca = this.calcularDistancia(evento.touches);
+      this.escalaInicialPinca = this.escalaAtual;
+
+    } else if (evento.touches.length === 1) {
+      const agora = Date.now();
+
+      // duplo toque: alterna entre zoom normal e 2.5x
+      if (agora - this.ultimoTapTempo < 300) {
+        this.escalaAtual = this.escalaAtual > 1 ? 1 : 2.5;
+        this.posX = 0;
+        this.posY = 0;
+        this.aplicarTransformacao();
+        this.ultimoTapTempo = 0;
+        return;
+      }
+
+      this.ultimoTapTempo = agora;
+
+      // início do arrasto, só permitido quando já há zoom aplicado
+      if (this.escalaAtual > 1) {
+        this.arrastandoImagem = true;
+        this.ultimoToqueX = evento.touches[0].clientX;
+        this.ultimoToqueY = evento.touches[0].clientY;
+      }
+    }
+  }
+
+  onTouchMove(evento: TouchEvent) {
+    if (evento.touches.length === 2) {
+      evento.preventDefault();
+
+      const distanciaAtual = this.calcularDistancia(evento.touches);
+      const fator = distanciaAtual / this.distanciaInicialPinca;
+
+      let novaEscala = this.escalaInicialPinca * fator;
+      novaEscala = Math.min(Math.max(novaEscala, this.ESCALA_MIN), this.ESCALA_MAX);
+
+      this.escalaAtual = novaEscala;
+      this.aplicarTransformacao();
+
+    } else if (evento.touches.length === 1 && this.arrastandoImagem) {
+      evento.preventDefault();
+
+      const deltaX = evento.touches[0].clientX - this.ultimoToqueX;
+      const deltaY = evento.touches[0].clientY - this.ultimoToqueY;
+
+      this.posX += deltaX;
+      this.posY += deltaY;
+
+      this.ultimoToqueX = evento.touches[0].clientX;
+      this.ultimoToqueY = evento.touches[0].clientY;
+
+      this.aplicarTransformacao();
+    }
+  }
+
+  onTouchEnd(evento: TouchEvent) {
+    this.arrastandoImagem = false;
+
+    // se o usuário beliscou "para dentro" além do normal, volta suavemente ao mínimo
+    if (this.escalaAtual < 1) {
+      this.escalaAtual = 1;
+      this.posX = 0;
+      this.posY = 0;
+      this.aplicarTransformacao();
+    }
+  }
+
+  private calcularDistancia(toques: TouchList): number {
+    const dx = toques[0].clientX - toques[1].clientX;
+    const dy = toques[0].clientY - toques[1].clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  // =====================================================
+  // EXCLUIR (a partir da galeria, botão de lixeira na miniatura)
+  // =====================================================
 
   async excluirReceita(receita: Receita, evento: Event) {
     evento.stopPropagation();
@@ -349,6 +579,10 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
       await this.toast('Não foi possível excluir a receita.');
     }
   }
+
+  // =====================================================
+  // HELPERS PARA O TEMPLATE
+  // =====================================================
 
   estaVencida(receita: Receita): boolean {
     return this.receitasService.estaVencida(receita);
