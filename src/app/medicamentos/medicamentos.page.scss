@@ -1,0 +1,125 @@
+.tela-medicamentos {
+  --background: #0f2a4a;
+}
+
+.linha-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  padding: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.6;
+  color: white;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.lista-medicamentos {
+  padding: 0 16px;
+  padding-bottom: 100px;
+}
+
+.linha-medicamento {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 12px;
+
+  .info {
+    flex: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  .nome {
+    font-size: 14px;
+    color: white;
+    font-weight: 500;
+  }
+
+  .estoque {
+    font-size: 13px;
+    font-weight: 600;
+
+    &.ok {
+      color: #4ade80; // verde
+    }
+
+    &.medio {
+      color: #60a5fa; // azul
+    }
+
+    &.baixo {
+      color: #ff5a5f; // vermelho
+    }
+
+    &.esgotado {
+      color: #ff5a5f;
+      text-decoration: underline;
+    }
+  }
+  .botao-bula {
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    color: white;
+    font-size: 11px;
+    padding: 6px 10px;
+  }
+}
+.botao-bula-formulario {
+  margin: 4px 0 20px;
+}
+
+.vazio {
+  text-align: center;
+  padding: 100px 30px;
+  color: white;
+
+  ion-icon {
+    font-size: 55px;
+    opacity: 0.5;
+  }
+
+  h2 {
+    margin-top: 15px;
+    font-size: 20px;
+  }
+
+  p {
+    opacity: 0.7;
+  }
+}
+
+.fab-medicamentos {
+  z-index: 20;
+  margin-bottom: 100px; // respiro acima do menu de navegação global
+}
+
+// ===== FORMULÁRIO =====
+
+.secao-lembretes {
+  margin-top: 22px;
+}
+
+.titulo-secao {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.ajuda-secao {
+  font-size: 12px;
+  opacity: 0.6;
+  margin-bottom: 10px;
+}
+
+.lista-checkboxes {
+  border: 1px solid var(--ion-color-step-150, #333);
+  border-radius: 10px;
+  overflow: hidden;
+}

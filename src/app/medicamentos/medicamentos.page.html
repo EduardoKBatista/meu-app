@@ -1,10 +1,122 @@
-<ion-header [translucent]="true">
-</ion-header>
+<ion-content class="tela-medicamentos">
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">medicamentos</ion-title>
-    </ion-toolbar>
-  </ion-header>
+  <!-- CABEÇALHO DA TABELA -->
+  <div class="linha-cabecalho" *ngIf="medicamentos.length > 0">
+    <span>Nome Medicamento</span>
+    <span>Estoque</span>
+  </div>
+
+  <!-- LISTA -->
+  <div class="lista-medicamentos" *ngIf="medicamentos.length > 0">
+    <div
+      class="linha-medicamento"
+      *ngFor="let medicamento of medicamentos"
+      (click)="editarMedicamento(medicamento)"
+    >
+      <span class="nome">{{ medicamento.nome }}</span>
+      <span class="estoque" [class]="medicamento.status">
+        {{ rotuloEstoque(medicamento) }}
+      </span>
+    </div>
+  </div>
+
+  <!-- VAZIO -->
+  <div class="vazio" *ngIf="medicamentos.length === 0">
+    <ion-icon name="medkit-outline"></ion-icon>
+    <h2>Nenhum medicamento</h2>
+    <p>Toque no + para cadastrar seu primeiro medicamento.</p>
+  </div>
+
+  <!-- BOTÃO ADICIONAR -->
+  <ion-fab class="fab-medicamentos" vertical="bottom" horizontal="end" slot="fixed">
+    <ion-fab-button (click)="novoMedicamento()">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+
+  <!-- MODAL: FORMULÁRIO -->
+  <ion-modal [isOpen]="modalAberto" (didDismiss)="fecharModal()">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>{{ modoEdicao ? 'Editar medicamento' : 'Novo medicamento' }}</ion-title>
+
+          <ion-buttons slot="end">
+            <ion-button
+              *ngIf="modoEdicao"
+              color="danger"
+              (click)="excluirMedicamento()"
+            >
+              <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
+            </ion-button>
+
+            <ion-button (click)="fecharModal()">
+              <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="ion-padding">
+
+        <ion-item>
+          <ion-label position="stacked">Nome do medicamento</ion-label>
+          <ion-input [(ngModel)]="nome" placeholder="Ex: Losartana 50mg"></ion-input>
+        </ion-item>
+
+        <ion-button
+          fill="outline"
+          size="small"
+          class="botao-bula-formulario"
+          (click)="verBula(nome)"
+          [disabled]="!nome.trim()"
+        >
+          Ver bula (ANVISA)
+        </ion-button>
+
+        <ion-item>
+          <ion-label position="stacked">Quantidade em estoque (comprimidos)</ion-label>
+          <ion-input type="number" [(ngModel)]="quantidadeInicial" placeholder="Ex: 30"></ion-input>
+        </ion-item>
+
+        <ion-item>
+          <ion-label position="stacked">Comprimidos por dose</ion-label>
+          <ion-input type="number" [(ngModel)]="comprimidosPorDose" placeholder="Ex: 1"></ion-input>
+        </ion-item>
+
+        <div class="secao-lembretes">
+          <ion-label class="titulo-secao">Vincular a lembretes</ion-label>
+          <p class="ajuda-secao">
+            Selecione os lembretes cujos horários devem descontar este estoque.
+          </p>
+
+          <div class="lista-checkboxes" *ngIf="lembretes.length > 0">
+            <ion-item lines="none" *ngFor="let lembrete of lembretes">
+              <ion-checkbox
+                slot="start"
+                [checked]="lembreteSelecionado(lembrete.id!)"
+                (ionChange)="toggleLembrete(lembrete.id!)"
+              ></ion-checkbox>
+              <ion-label>{{ rotuloLembrete(lembrete) }}</ion-label>
+            </ion-item>
+          </div>
+
+          <p class="ajuda-secao" *ngIf="lembretes.length === 0">
+            Nenhum lembrete cadastrado ainda. Cadastre um lembrete primeiro para poder vinculá-lo aqui.
+          </p>
+        </div>
+
+        <ion-button
+          expand="block"
+          class="ion-margin-top"
+          (click)="salvarMedicamento()"
+          [disabled]="salvando"
+        >
+          {{ modoEdicao ? 'Salvar alterações' : 'Cadastrar medicamento' }}
+        </ion-button>
+
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
 </ion-content>

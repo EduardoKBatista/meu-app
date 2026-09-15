@@ -1,31 +1,6 @@
 <ion-footer>
 
   <div class="menu-bar">
-
-    <!-- INÍCIO -->
-
-    <div
-      class="menu-item"
-      routerLink="/home"
-      routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
-      #homeRla="routerLinkActive"
-    >
-
-      <ion-icon
-        name="home-outline"
-      ></ion-icon>
-
-      <span>Início</span>
-
-      <div
-        class="indicator"
-        [class.show]="homeRla.isActive"
-      ></div>
-
-    </div>
-
-
     <!-- RECEITAS -->
 
     <div
@@ -90,29 +65,6 @@
       <div
         class="indicator"
         [class.show]="lembRla.isActive"
-      ></div>
-
-    </div>
-
-
-    <!-- PERFIL -->
-
-    <div
-      class="menu-item"
-      routerLink="/perfil"
-      routerLinkActive="active"
-      #perfilRla="routerLinkActive"
-    >
-
-      <ion-icon
-        name="person-circle-outline"
-      ></ion-icon>
-
-      <span>Perfil</span>
-
-      <div
-        class="indicator"
-        [class.show]="perfilRla.isActive"
       ></div>
 
     </div>
