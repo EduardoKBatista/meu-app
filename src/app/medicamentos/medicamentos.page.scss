@@ -1,5 +1,5 @@
 .tela-medicamentos {
-  --background: #1C3D5C;
+  --background: #0f2b1c;
 }
 
 .linha-cabecalho {
@@ -29,8 +29,9 @@
   .info {
     flex: 1;
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
     cursor: pointer;
   }
 
@@ -40,27 +41,38 @@
     font-weight: 500;
   }
 
+  .forma-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.7);
+    flex-shrink: 0;
+  }
+
   .estoque {
     font-size: 13px;
     font-weight: 600;
+    margin-left: auto;
 
     &.ok {
-      color: #4ade80; // verde
+      color: #34d399;
     }
 
     &.medio {
-      color: #60a5fa; // azul
+      color: #fbbf24;
     }
 
     &.baixo {
-      color: #ff5a5f; // vermelho
+      color: #f87171;
     }
 
     &.esgotado {
-      color: #ff5a5f;
+      color: #ef4444;
       text-decoration: underline;
     }
   }
+
   .botao-bula {
     flex-shrink: 0;
     background: rgba(255, 255, 255, 0.1);
@@ -70,9 +82,6 @@
     font-size: 11px;
     padding: 6px 10px;
   }
-}
-.botao-bula-formulario {
-  margin: 4px 0 20px;
 }
 
 .vazio {
@@ -97,10 +106,19 @@
 
 .fab-medicamentos {
   z-index: 20;
-  margin-bottom: 100px; // respiro acima do menu de navegação global
+  margin-bottom: 100px;
+
+  ion-fab-button {
+    --background: #22e07a;
+    --color: #0b1f16;
+  }
 }
 
 // ===== FORMULÁRIO =====
+
+.botao-bula-formulario {
+  margin: 4px 0 20px;
+}
 
 .secao-lembretes {
   margin-top: 22px;

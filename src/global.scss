@@ -37,5 +37,102 @@
 @import '@ionic/angular/css/palettes/dark.system.css';
 
 ion-content {
-  --background: #1C3D5C;
+  --background: #22643e;
+}
+
+ion-label, ion-title, ion-text {
+  color: #ffffff;
+}
+
+// =====================================================
+// TEMA ESCURO GLOBAL (verde)
+// =====================================================
+
+// =====================================================
+// TEMA — PALETA VERDE
+// =====================================================
+
+:root {
+  color-scheme: dark;
+
+  // Cor primária: botões de ação em formulários (mais escura, rica)
+  --ion-color-primary: #15803d;
+  --ion-color-primary-rgb: 21, 128, 61;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #126b33;
+  --ion-color-primary-tint: #2c9350;
+
+  // Tokens customizados do app, para uso direto no SCSS das páginas
+  --app-bg: #0f2b1c;
+  --app-surface: #163625;
+  --app-surface-alt: #1c4230;
+  --app-accent: #22e07a;
+  --app-accent-icon: #0b1f16;
+  --app-status-ok: #34d399;
+  --app-status-medio: #fbbf24;
+  --app-status-baixo: #f87171;
+  --app-status-esgotado: #ef4444;
+}
+
+.ion-color-primary {
+  --ion-color-base: var(--ion-color-primary);
+  --ion-color-base-rgb: var(--ion-color-primary-rgb);
+  --ion-color-contrast: var(--ion-color-primary-contrast);
+  --ion-color-contrast-rgb: var(--ion-color-primary-contrast-rgb);
+  --ion-color-shade: var(--ion-color-primary-shade);
+  --ion-color-tint: var(--ion-color-primary-tint);
+}
+
+body {
+  --ion-background-color: #0f2b1c;
+  --ion-background-color-rgb: 15, 43, 28;
+
+  --ion-text-color: #ffffff;
+  --ion-text-color-rgb: 255, 255, 255;
+
+  --ion-toolbar-background: #163625;
+  --ion-item-background: #163625;
+  --ion-tab-bar-background: #163625;
+  --ion-card-background: #163625;
+
+  --ion-border-color: rgba(255, 255, 255, 0.12);
+
+  --ion-color-step-50: #123322;
+  --ion-color-step-100: #163625;
+  --ion-color-step-150: rgba(255, 255, 255, 0.12);
+  --ion-color-step-200: #1c4230;
+  --ion-color-step-250: rgba(255, 255, 255, 0.28);
+  --ion-color-step-300: #23503b;
+  --ion-color-step-350: #2a5e46;
+  --ion-color-step-400: #316c51;
+  --ion-color-step-450: #387a5c;
+  --ion-color-step-500: #3f8867;
+  --ion-color-step-550: #469672;
+  --ion-color-step-600: #4da47d;
+  --ion-color-step-650: #54b288;
+  --ion-color-step-700: #5bc093;
+  --ion-color-step-750: #62ce9e;
+  --ion-color-step-800: #69dca9;
+  --ion-color-step-850: #70eab4;
+  --ion-color-step-900: #77f8bf;
+  --ion-color-step-950: #7effca;
+}
+
+ion-content {
+  --background: #0f2b1c;
+  --color: #ffffff;
+}
+
+h1, h2, h3, h4, h5, h6, p {
+  color: #ffffff;
+}
+
+ion-input, ion-textarea, ion-select, ion-datetime {
+  --color: #ffffff;
+  --placeholder-color: rgba(255, 255, 255, 0.5);
+}
+
+ion-label, ion-title, ion-text {
+  color: #ffffff;
 }

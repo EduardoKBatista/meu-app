@@ -1,13 +1,7 @@
-import {
-  Component,
-  OnInit,
-  AfterViewInit,
-  OnDestroy,
-  ElementRef,
-  ViewChild
-} from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ViewWillEnter } from '@ionic/angular';
 
 import {
   IonContent,
@@ -23,9 +17,9 @@ import {
   IonDatetime,
   IonInput,
   IonTextarea,
-  ToastController,
   IonFab,
-  IonFabButton
+  IonFabButton,
+  ToastController
 } from '@ionic/angular/standalone';
 
 import { addIcons } from 'ionicons';
@@ -38,10 +32,27 @@ import {
 
 import { Lembrete } from '../models/lembrete';
 import { LembretesService } from '../services/lembretes.service';
+import { DosesService } from '../services/doses.service';
 
 interface DiaSemana {
   numero: number;
   letra: string;
+}
+
+type StatusDiaHistorico = 'tomado' | 'perdido' | 'pendente' | 'futuro' | 'nao-aplica';
+
+interface DiaHistorico {
+  numero: number;
+  letra: string;
+  status: StatusDiaHistorico;
+}
+
+interface LembreteExibicao extends Lembrete {
+  historico: DiaHistorico[];
+}
+
+interface DoseDoDia extends Lembrete {
+  confirmado: boolean;
 }
 
 @Component({
@@ -69,9 +80,10 @@ interface DiaSemana {
     IonFabButton
   ]
 })
-export class LembretesPage implements OnInit, AfterViewInit, OnDestroy {
+export class LembretesPage implements OnInit, ViewWillEnter {
 
-  lembretes: Lembrete[] = [];
+  lembretes: LembreteExibicao[] = [];
+  dosesDeHoje: DoseDoDia[] = [];
 
   modalAberto = false;
   modoEdicao = false;
@@ -96,15 +108,9 @@ export class LembretesPage implements OnInit, AfterViewInit, OnDestroy {
     { numero: 7, letra: 'S' }
   ];
 
-  // =====================================================
-  // POSICIONAMENTO DO FAB ACIMA DO FOOTER GLOBAL
-  // =====================================================
-
-  @ViewChild('fabLembretes', { read: ElementRef })
-  fabLembretes!: ElementRef<HTMLElement>;
-
   constructor(
     private lembretesService: LembretesService,
+    private dosesService: DosesService,
     private toastController: ToastController
   ) {
     addIcons({
@@ -120,36 +126,148 @@ export class LembretesPage implements OnInit, AfterViewInit, OnDestroy {
     this.carregarLembretes();
   }
 
-  ngAfterViewInit() {
-    this.ajustarPosicaoFab();
-    window.addEventListener('resize', this.ajustarPosicaoFab);
+  async ionViewWillEnter() {
+    this.carregarLembretes();
   }
-
-  ngOnDestroy() {
-    window.removeEventListener('resize', this.ajustarPosicaoFab);
-  }
-
-  private ajustarPosicaoFab = () => {
-    // pequeno delay para garantir que o footer global já foi renderizado
-    setTimeout(() => {
-      const footer = document.querySelector('ion-footer') as HTMLElement | null;
-
-      if (!footer || !this.fabLembretes) {
-        return;
-      }
-
-      const alturaFooter = footer.offsetHeight;
-
-      // 16px de respiro extra acima do footer
-      this.fabLembretes.nativeElement.style.marginBottom = `${alturaFooter + 16}px`;
-    }, 0);
-  };
 
   carregarLembretes() {
-    this.lembretes = this.lembretesService
+    const lista = this.lembretesService
       .listar()
       .sort((a, b) => a.horario.localeCompare(b.horario));
+
+    this.lembretes = lista.map(l => ({
+      ...l,
+      historico: this.calcularHistoricoDoLembrete(l)
+    }));
+
+    this.calcularDosesDeHoje();
   }
+
+  // =====================================================
+  // HISTÓRICO DA SEMANA (por lembrete)
+  // =====================================================
+
+  private calcularHistoricoDoLembrete(lembrete: Lembrete): DiaHistorico[] {
+    if (!lembrete.ativo || lembrete.dias.length === 0 || lembrete.id === undefined) {
+      return [];
+    }
+
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+
+    const hojeNumero = hoje.getDay() + 1; // 1=domingo ... 7=sábado
+
+    const domingo = new Date(hoje);
+    domingo.setDate(domingo.getDate() - (hojeNumero - 1));
+
+    return this.diasSemana.map(dia => {
+      const dataDoDia = new Date(domingo);
+      dataDoDia.setDate(domingo.getDate() + (dia.numero - 1));
+
+      if (!lembrete.dias.includes(dia.numero)) {
+        return { numero: dia.numero, letra: dia.letra, status: 'nao-aplica' as StatusDiaHistorico };
+      }
+
+      if (dataDoDia.getTime() > hoje.getTime()) {
+        return { numero: dia.numero, letra: dia.letra, status: 'futuro' as StatusDiaHistorico };
+      }
+
+      const confirmado = this.dosesService.confirmadoNaData(lembrete.id!, dataDoDia);
+
+      if (dataDoDia.getTime() === hoje.getTime()) {
+        return {
+          numero: dia.numero,
+          letra: dia.letra,
+          status: (confirmado ? 'tomado' : 'pendente') as StatusDiaHistorico
+        };
+      }
+
+      return {
+        numero: dia.numero,
+        letra: dia.letra,
+        status: (confirmado ? 'tomado' : 'perdido') as StatusDiaHistorico
+      };
+    });
+  }
+
+  /**
+   * Toca em um dia do histórico semanal: confirma ou desfaz a dose
+   * naquela data exata. Não faz nada em dias futuros ou que não se
+   * aplicam a este lembrete.
+   */
+  async alternarConfirmacaoData(lembrete: LembreteExibicao, dia: DiaHistorico) {
+    if (lembrete.id === undefined) {
+      return;
+    }
+
+    if (dia.status === 'futuro' || dia.status === 'nao-aplica') {
+      return;
+    }
+
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+
+    const hojeNumero = hoje.getDay() + 1;
+
+    const domingo = new Date(hoje);
+    domingo.setDate(domingo.getDate() - (hojeNumero - 1));
+
+    const dataDoDia = new Date(domingo);
+    dataDoDia.setDate(domingo.getDate() + (dia.numero - 1));
+
+    const jaConfirmado = this.dosesService.confirmadoNaData(lembrete.id, dataDoDia);
+
+    if (jaConfirmado) {
+      this.dosesService.desfazerConfirmacaoNaData(lembrete.id, dataDoDia);
+    } else {
+      this.dosesService.confirmarDose(lembrete.id, dataDoDia);
+    }
+
+    this.carregarLembretes();
+  }
+
+  // =====================================================
+  // DOSES DE HOJE
+  // =====================================================
+
+  private calcularDosesDeHoje() {
+    const hojeNumero = new Date().getDay() + 1;
+
+    const ocorrenciasHoje = this.lembretes.filter(l => {
+      if (!l.ativo) {
+        return false;
+      }
+
+      if (l.dias.length === 0) {
+        return true;
+      }
+
+      return l.dias.includes(hojeNumero);
+    });
+
+    this.dosesDeHoje = ocorrenciasHoje.map(l => ({
+      ...l,
+      confirmado: this.dosesService.confirmadoHoje(l.id!, l.dias.length === 0)
+    }));
+  }
+
+  async alternarConfirmacao(dose: DoseDoDia) {
+    if (dose.id === undefined) {
+      return;
+    }
+
+    if (dose.confirmado) {
+      this.dosesService.desfazerConfirmacaoHoje(dose.id);
+    } else {
+      this.dosesService.confirmarDose(dose.id);
+    }
+
+    this.carregarLembretes();
+  }
+
+  // =====================================================
+  // HELPERS GERAIS
+  // =====================================================
 
   private async toast(mensagem: string) {
     const t = await this.toastController.create({
@@ -187,6 +305,10 @@ export class LembretesPage implements OnInit, AfterViewInit, OnDestroy {
   private gerarId(): number {
     return Math.floor(Date.now() / 1000);
   }
+
+  // =====================================================
+  // NOVO / EDITAR LEMBRETE
+  // =====================================================
 
   novoLembrete() {
     this.modoEdicao = false;
@@ -316,7 +438,6 @@ export class LembretesPage implements OnInit, AfterViewInit, OnDestroy {
 
     } catch (erro) {
       console.error('Erro ao salvar lembrete:', erro);
-      console.log(JSON.stringify(erro));
       await this.toast('Não foi possível salvar o lembrete.');
     } finally {
       this.salvando = false;

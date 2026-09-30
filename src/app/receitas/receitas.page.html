@@ -71,20 +71,19 @@
     <ng-template>
       <ion-header>
         <ion-toolbar>
-          <ion-title>{{ modoEdicao ? 'Editar receita' : 'Nova receita' }}</ion-title>
+          <ion-title>Receitas</ion-title>
 
           <ion-buttons slot="end">
-            <ion-button
-              *ngIf="modoEdicao"
-              color="danger"
-              (click)="excluirDoFormulario()"
+            <ion-select
+              [(ngModel)]="diasAntecedencia"
+              (ionChange)="alterarAntecedencia()"
+              interface="popover"
+              class="seletor-antecedencia"
             >
-              <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-            </ion-button>
-
-            <ion-button (click)="fecharFormulario()">
-              <ion-icon name="close-outline"></ion-icon>
-            </ion-button>
+              <ion-select-option *ngFor="let opcao of opcoesAntecedencia" [value]="opcao">
+                Avisar {{ opcao }} dias antes
+              </ion-select-option>
+            </ion-select>
           </ion-buttons>
         </ion-toolbar>
       </ion-header>

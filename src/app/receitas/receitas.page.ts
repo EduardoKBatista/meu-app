@@ -151,7 +151,17 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
   async ngOnInit() {
     await this.receitasService.inicializarNotificacoes();
     await this.carregarReceitas();
+
+    this.opcoesAntecedencia = this.receitasService.OPCOES_ANTECEDENCIA;
+    this.diasAntecedencia = this.receitasService.obterDiasAntecedencia();
+
+    await this.carregarReceitas();
   }
+
+async alterarAntecedencia() {
+  await this.receitasService.definirDiasAntecedencia(this.diasAntecedencia);
+  await this.toast(`Você será avisado ${this.diasAntecedencia} dia(s) antes do vencimento.`);
+}
 
   ngAfterViewInit() {
     this.configurarArrasto();
@@ -245,9 +255,16 @@ export class ReceitasPage implements OnInit, AfterViewInit, OnDestroy {
     this.painelAberto = !this.painelAberto;
   }
 
-  // =====================================================
-  // CARREGAMENTO DA LISTA
-  // =====================================================
+// =====================================================
+// PREFERÊNCIA DE ANTECEDÊNCIA DO ALERTA
+// =====================================================
+
+diasAntecedencia = 3;
+opcoesAntecedencia: number[] = [];
+
+// =====================================================
+// CARREGAMENTO DA LISTA
+// =====================================================
 
   async carregarReceitas() {
     const lista = this.receitasService

@@ -2,7 +2,6 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ViewWillEnter } from '@ionic/angular';
-import { Browser } from '@capacitor/browser';
 
 import {
   IonContent,
@@ -19,6 +18,8 @@ import {
   IonItem,
   IonLabel,
   IonCheckbox,
+  IonSelect,
+  IonSelectOption,
   ToastController
 } from '@ionic/angular/standalone';
 
@@ -27,17 +28,20 @@ import {
   addOutline,
   closeOutline,
   trashOutline,
-  medkitOutline
+  medkitOutline,
+  alarmOutline
 } from 'ionicons/icons';
 
-import { Medicamento, StatusEstoque } from '../models/medicamento';
+import { Medicamento, StatusEstoque, FormaMedicamento } from '../models/medicamento';
 import { Lembrete } from '../models/lembrete';
 import { MedicamentosService } from '../services/medicamentos.service';
 import { LembretesService } from '../services/lembretes.service';
+import { Browser } from '@capacitor/browser';
 
 interface MedicamentoComEstoque extends Medicamento {
   estoqueAtual: number;
   status: StatusEstoque;
+  lembretesInfo: Lembrete[];
 }
 
 @Component({
@@ -61,7 +65,9 @@ interface MedicamentoComEstoque extends Medicamento {
     IonInput,
     IonItem,
     IonLabel,
-    IonCheckbox
+    IonCheckbox,
+    IonSelect,
+    IonSelectOption
   ]
 })
 export class MedicamentosPage implements OnInit, ViewWillEnter {
@@ -76,8 +82,10 @@ export class MedicamentosPage implements OnInit, ViewWillEnter {
   medicamentoEditando: Medicamento | null = null;
 
   nome = '';
+  forma: FormaMedicamento = 'comprimido';
   quantidadeInicial: number | null = null;
-  comprimidosPorDose: number | null = 1;
+  quantidadePorDose: number | null = 1;
+  gotasPorMl: number | null = 20;
   lembretesSelecionados: number[] = [];
 
   constructor(
@@ -89,7 +97,8 @@ export class MedicamentosPage implements OnInit, ViewWillEnter {
       addOutline,
       closeOutline,
       trashOutline,
-      medkitOutline
+      medkitOutline,
+      alarmOutline
     });
   }
 
@@ -107,21 +116,22 @@ export class MedicamentosPage implements OnInit, ViewWillEnter {
 
     const lista = this.medicamentosService.listar();
 
-    this.medicamentos = lista.map(medicamento => {
-      const estoqueAtual = this.medicamentosService.calcularEstoqueAtual(
-        medicamento,
-        this.lembretes
-      );
+    this.medicamentos = lista.map((medicamento: Medicamento) => {
+      const estoqueAtual = this.medicamentosService.calcularEstoqueAtual(medicamento);
 
       const status = this.medicamentosService.statusEstoque(
         estoqueAtual,
         medicamento.quantidadeInicial
       );
 
-      return { ...medicamento, estoqueAtual, status };
+      const lembretesInfo = this.lembretes.filter(
+        l => l.id !== undefined && medicamento.lembretesVinculados.includes(l.id)
+      );
+
+      return { ...medicamento, estoqueAtual, status, lembretesInfo };
     });
 
-    await this.medicamentosService.verificarAlertasEstoque(this.lembretes);
+    await this.medicamentosService.verificarAlertasEstoque();
   }
 
   private async toast(mensagem: string) {
@@ -144,8 +154,10 @@ export class MedicamentosPage implements OnInit, ViewWillEnter {
     this.medicamentoEditando = null;
 
     this.nome = '';
+    this.forma = 'comprimido';
     this.quantidadeInicial = null;
-    this.comprimidosPorDose = 1;
+    this.quantidadePorDose = 1;
+    this.gotasPorMl = 20;
     this.lembretesSelecionados = [];
 
     this.modalAberto = true;
@@ -156,9 +168,11 @@ export class MedicamentosPage implements OnInit, ViewWillEnter {
     this.medicamentoEditando = medicamento;
 
     this.nome = medicamento.nome;
+    this.forma = medicamento.forma;
     this.quantidadeInicial = medicamento.quantidadeInicial;
-    this.comprimidosPorDose = medicamento.comprimidosPorDose;
-    this.lembretesSelecionados = [...medicamento.lembretesVinculados];
+    this.quantidadePorDose = medicamento.quantidadePorDose;
+    this.gotasPorMl = medicamento.gotasPorMl || 20;
+    this.lembretesSelecionados = [...(medicamento.lembretesVinculados || [])];
 
     this.modalAberto = true;
   }
@@ -171,17 +185,27 @@ export class MedicamentosPage implements OnInit, ViewWillEnter {
     this.modalAberto = false;
   }
 
-  toggleLembrete(lembreteId: number) {
+  toggleLembrete(lembreteId: number | undefined) {
+    if (lembreteId === undefined) {
+      return;
+    }
+
     const index = this.lembretesSelecionados.indexOf(lembreteId);
 
     if (index === -1) {
-      this.lembretesSelecionados.push(lembreteId);
+      this.lembretesSelecionados = [...this.lembretesSelecionados, lembreteId];
     } else {
-      this.lembretesSelecionados.splice(index, 1);
+      this.lembretesSelecionados = this.lembretesSelecionados.filter(
+        id => id !== lembreteId
+      );
     }
   }
 
-  lembreteSelecionado(lembreteId: number): boolean {
+  lembreteSelecionado(lembreteId: number | undefined): boolean {
+    if (lembreteId === undefined) {
+      return false;
+    }
+
     return this.lembretesSelecionados.includes(lembreteId);
   }
 
@@ -196,6 +220,26 @@ export class MedicamentosPage implements OnInit, ViewWillEnter {
     return `${lembrete.medicamento} — ${lembrete.horario} (${dias})`;
   }
 
+  // =====================================================
+  // HELPERS DE FORMA/UNIDADE, PARA O TEMPLATE
+  // =====================================================
+
+  rotuloForma(forma: FormaMedicamento): string {
+    return this.medicamentosService.rotuloForma(forma);
+  }
+
+  rotuloCampoEstoque(): string {
+    return this.medicamentosService.rotuloCampoEstoque(this.forma);
+  }
+
+  rotuloCampoDose(): string {
+    return this.medicamentosService.rotuloCampoDose(this.forma);
+  }
+
+  unidade(medicamento: MedicamentoComEstoque): string {
+    return this.medicamentosService.unidade(medicamento.forma, medicamento.estoqueAtual);
+  }
+
   async salvarMedicamento() {
     if (this.salvando) {
       return;
@@ -207,12 +251,12 @@ export class MedicamentosPage implements OnInit, ViewWillEnter {
     }
 
     if (!this.quantidadeInicial || this.quantidadeInicial <= 0) {
-      await this.toast('Informe a quantidade de comprimidos em estoque.');
+      await this.toast('Informe a quantidade em estoque.');
       return;
     }
 
-    if (!this.comprimidosPorDose || this.comprimidosPorDose <= 0) {
-      await this.toast('Informe quantos comprimidos são tomados por dose.');
+    if (!this.quantidadePorDose || this.quantidadePorDose <= 0) {
+      await this.toast('Informe a quantidade tomada por dose.');
       return;
     }
 
@@ -224,8 +268,10 @@ export class MedicamentosPage implements OnInit, ViewWillEnter {
         const atualizado: Medicamento = {
           ...this.medicamentoEditando,
           nome: this.nome.trim(),
+          forma: this.forma,
           quantidadeInicial: this.quantidadeInicial,
-          comprimidosPorDose: this.comprimidosPorDose,
+          quantidadePorDose: this.quantidadePorDose,
+          gotasPorMl: this.forma === 'gotas' ? (this.gotasPorMl || 20) : undefined,
           lembretesVinculados: [...this.lembretesSelecionados]
         };
 
@@ -236,8 +282,10 @@ export class MedicamentosPage implements OnInit, ViewWillEnter {
 
         this.medicamentosService.adicionar({
           nome: this.nome.trim(),
+          forma: this.forma,
           quantidadeInicial: this.quantidadeInicial,
-          comprimidosPorDose: this.comprimidosPorDose,
+          quantidadePorDose: this.quantidadePorDose,
+          gotasPorMl: this.forma === 'gotas' ? (this.gotasPorMl || 20) : undefined,
           lembretesVinculados: [...this.lembretesSelecionados]
         });
 
@@ -286,21 +334,17 @@ export class MedicamentosPage implements OnInit, ViewWillEnter {
       return 'Esgotado';
     }
 
-    return `${medicamento.estoqueAtual} comprimidos`;
+    return `${medicamento.estoqueAtual} ${this.unidade(medicamento)}`;
   }
 
   async verBula(nome: string) {
-  // remove informações de dosagem do nome (ex: "50mg") para uma busca mais ampla,
-  // já que o Bulário busca pelo nome comercial, não pela concentração exata
-  const nomeBusca = nome.trim();
+    const url = `https://consultas.anvisa.gov.br/#/bulario/q/?nomeProduto=${encodeURIComponent(nome.trim())}`;
 
-  const url = `https://consultas.anvisa.gov.br/#/bulario/q/?nomeProduto=${encodeURIComponent(nomeBusca)}`;
-
-  try {
-    await Browser.open({ url });
-  } catch (erro) {
-    console.error('Erro ao abrir bula:', erro);
-    await this.toast('Não foi possível abrir a bula.');
+    try {
+      await Browser.open({ url });
+    } catch (erro) {
+      console.error('Erro ao abrir bula:', erro);
+      await this.toast('Não foi possível abrir a bula.');
+    }
   }
-}
 }

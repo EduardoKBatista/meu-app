@@ -1,33 +1,38 @@
+<ion-header>
+</ion-header>
+
 <ion-content class="tela-medicamentos">
 
-  <!-- CABEÇALHO DA TABELA -->
   <div class="linha-cabecalho" *ngIf="medicamentos.length > 0">
     <span>Nome Medicamento</span>
     <span>Estoque</span>
   </div>
 
-  <!-- LISTA -->
   <div class="lista-medicamentos" *ngIf="medicamentos.length > 0">
-    <div
-      class="linha-medicamento"
-      *ngFor="let medicamento of medicamentos"
-      (click)="editarMedicamento(medicamento)"
-    >
-      <span class="nome">{{ medicamento.nome }}</span>
-      <span class="estoque" [class]="medicamento.status">
-        {{ rotuloEstoque(medicamento) }}
-      </span>
+    <div class="linha-medicamento" *ngFor="let medicamento of medicamentos">
+      <div class="info" (click)="editarMedicamento(medicamento)">
+        <span class="nome">{{ medicamento.nome }}</span>
+        <span class="forma-badge">{{ rotuloForma(medicamento.forma) }}</span>
+        <span class="estoque" [class]="medicamento.status">
+          {{ rotuloEstoque(medicamento) }}
+        </span>
+      </div>
+
+      <button
+        class="botao-bula"
+        (click)="verBula(medicamento.nome); $event.stopPropagation()"
+      >
+        Bula
+      </button>
     </div>
   </div>
 
-  <!-- VAZIO -->
   <div class="vazio" *ngIf="medicamentos.length === 0">
     <ion-icon name="medkit-outline"></ion-icon>
     <h2>Nenhum medicamento</h2>
     <p>Toque no + para cadastrar seu primeiro medicamento.</p>
   </div>
 
-  <!-- BOTÃO ADICIONAR -->
   <ion-fab class="fab-medicamentos" vertical="bottom" horizontal="end" slot="fixed">
     <ion-fab-button (click)="novoMedicamento()">
       <ion-icon name="add-outline"></ion-icon>
@@ -75,14 +80,31 @@
         </ion-button>
 
         <ion-item>
-          <ion-label position="stacked">Quantidade em estoque (comprimidos)</ion-label>
+          <ion-label position="stacked">Forma do medicamento</ion-label>
+          <ion-select [(ngModel)]="forma" interface="action-sheet">
+            <ion-select-option value="comprimido">Comprimido</ion-select-option>
+            <ion-select-option value="gotas">Gotas</ion-select-option>
+            <ion-select-option value="xarope">Xarope</ion-select-option>
+          </ion-select>
+        </ion-item>
+
+        <ion-item>
+          <ion-label position="stacked">{{ rotuloCampoEstoque() }}</ion-label>
           <ion-input type="number" [(ngModel)]="quantidadeInicial" placeholder="Ex: 30"></ion-input>
         </ion-item>
 
         <ion-item>
-          <ion-label position="stacked">Comprimidos por dose</ion-label>
-          <ion-input type="number" [(ngModel)]="comprimidosPorDose" placeholder="Ex: 1"></ion-input>
+          <ion-label position="stacked">{{ rotuloCampoDose() }}</ion-label>
+          <ion-input type="number" [(ngModel)]="quantidadePorDose" placeholder="Ex: 1"></ion-input>
         </ion-item>
+
+        <ion-item *ngIf="forma === 'gotas'">
+          <ion-label position="stacked">Gotas por mL (conta-gotas)</ion-label>
+          <ion-input type="number" [(ngModel)]="gotasPorMl" placeholder="Padrão: 20"></ion-input>
+        </ion-item>
+        <p class="ajuda-secao" *ngIf="forma === 'gotas'">
+          A maioria dos conta-gotas libera cerca de 20 gotas por mL — confira na bula do medicamento se o valor for diferente.
+        </p>
 
         <div class="secao-lembretes">
           <ion-label class="titulo-secao">Vincular a lembretes</ion-label>

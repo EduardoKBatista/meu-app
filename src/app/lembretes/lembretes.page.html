@@ -3,6 +3,40 @@
 
 <ion-content>
 
+  <!-- DOSES DE HOJE -->
+
+  <div
+    class="secao-doses-hoje"
+    *ngIf="dosesDeHoje.length > 0"
+  >
+
+    <h3>Doses de hoje</h3>
+
+    <div
+      class="dose-item"
+      *ngFor="let dose of dosesDeHoje"
+      [class.confirmada]="dose.confirmado"
+    >
+
+      <div class="dose-info">
+        <span class="dose-horario">{{ dose.horario }}</span>
+        <span class="dose-nome">{{ dose.medicamento }}</span>
+      </div>
+
+      <ion-button
+        size="small"
+        [fill]="dose.confirmado ? 'solid' : 'outline'"
+        [color]="dose.confirmado ? 'success' : 'primary'"
+        (click)="alternarConfirmacao(dose)"
+      >
+        {{ dose.confirmado ? 'Tomado ✓' : 'Tomei' }}
+      </ion-button>
+
+    </div>
+
+  </div>
+
+
   <!-- LISTA DE LEMBRETES -->
 
   <div
@@ -16,29 +50,47 @@
       [class.inativo]="!lembrete.ativo"
     >
 
-      <div
-        class="info"
-        (click)="editarLembrete(lembrete)"
-      >
+      <div class="linha-topo">
 
-        <div class="horario">
-          {{ lembrete.horario }}
+        <div
+          class="info"
+          (click)="editarLembrete(lembrete)"
+        >
+
+          <div class="horario">
+            {{ lembrete.horario }}
+          </div>
+
+          <div class="titulo">
+            {{ lembrete.medicamento }}
+          </div>
+
+          <div class="dias">
+            {{ descricaoDias(lembrete) }}
+          </div>
+
         </div>
 
-        <div class="titulo">
-          {{ lembrete.medicamento }}
-        </div>
-
-        <div class="dias">
-          {{ descricaoDias(lembrete) }}
-        </div>
+        <ion-toggle
+          [checked]="lembrete.ativo"
+          (ionChange)="alternarEstado(lembrete)"
+        ></ion-toggle>
 
       </div>
 
-      <ion-toggle
-        [checked]="lembrete.ativo"
-        (ionChange)="alternarEstado(lembrete)"
-      ></ion-toggle>
+      <!-- HISTÓRICO DA SEMANA -->
+      <div class="historico-semana" *ngIf="lembrete.historico.length > 0">
+        <button
+          type="button"
+          class="dia-historico"
+          *ngFor="let dia of lembrete.historico"
+          [ngClass]="dia.status"
+          [disabled]="dia.status === 'futuro' || dia.status === 'nao-aplica'"
+          (click)="alternarConfirmacaoData(lembrete, dia)"
+        >
+          {{ dia.letra }}
+        </button>
+      </div>
 
     </div>
 
@@ -63,13 +115,13 @@
   </div>
 
 
-<!-- BOTÃO ADICIONAR -->
+  <!-- BOTÃO ADICIONAR -->
 
-<ion-fab class="fab-lembretes" vertical="bottom" horizontal="end" slot="fixed">
-  <ion-fab-button (click)="novoLembrete()">
-    <ion-icon name="add-outline"></ion-icon>
-  </ion-fab-button>
-</ion-fab>
+  <ion-fab class="fab-lembretes" vertical="bottom" horizontal="end" slot="fixed">
+    <ion-fab-button (click)="novoLembrete()">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
 
 
   <!-- MODAL -->

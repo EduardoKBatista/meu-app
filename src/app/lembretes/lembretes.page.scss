@@ -1,18 +1,68 @@
+/* ================================= */
+/* DOSES DE HOJE */
+/* ================================= */
+
+.secao-doses-hoje {
+  padding: 16px;
+  border-bottom: 2px solid var(--ion-color-step-150, #e5e5e5);
+}
+
+.secao-doses-hoje h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 10px;
+  opacity: 0.7;
+}
+
+.dose-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ion-color-step-100, #f0f0f0);
+}
+
+.dose-item.confirmada {
+  opacity: 0.6;
+}
+
+.dose-item .dose-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dose-item .dose-horario {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.dose-item .dose-nome {
+  font-size: 14px;
+}
+
+/* ================================= */
+/* LISTA DE LEMBRETES */
+/* ================================= */
+
 .lista-lembretes {
   padding: 16px;
   padding-bottom: 100px;
 }
 
 .lembrete-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 4px;
+  padding: 18px 4px 12px;
   border-bottom: 1px solid var(--ion-color-step-150, #e5e5e5);
 }
 
 .lembrete-card.inativo {
   opacity: 0.4;
+}
+
+.linha-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .info {
@@ -37,6 +87,61 @@
   font-size: 13px;
   color: var(--ion-color-medium);
   letter-spacing: 1px;
+}
+
+/* ================================= */
+/* HISTÓRICO DA SEMANA */
+/* ================================= */
+
+.historico-semana {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.dia-historico {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+
+  &.tomado {
+    background: #008839;
+    color: #0b1f16;
+  }
+
+  &.perdido {
+    background: #911919;
+    color: white;
+  }
+
+  &.pendente {
+    background: transparent;
+    border: 2px solid #fbbf24;
+    color: var(--ion-text-color);
+  }
+
+  &.futuro {
+    background: var(--ion-color-step-100, #163625);
+    color: rgba(255, 255, 255, 0.5);
+    opacity: 0.6;
+  }
+
+  &.nao-aplica {
+    background: transparent;
+    color: rgba(255, 255, 255, 0.5);
+    opacity: 0.2;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
 }
 
 /* ================================= */
@@ -68,7 +173,12 @@
 
 .fab-lembretes {
   z-index: 20;
-  margin-bottom: 100px; // respiro acima do menu de navegação global
+  margin-bottom: 100px;
+
+  ion-fab-button {
+    --background: #22e07a;
+    --color: #0b1f16;
+  }
 }
 
 /* ================================= */
@@ -104,6 +214,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+
 }
 
 .opcao-frequencia {

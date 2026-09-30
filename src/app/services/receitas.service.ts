@@ -14,6 +14,7 @@ import { Receita, TipoReceita } from '../models/receita';
 export class ReceitasService {
 
   private readonly chave = 'receitas';
+  private readonly chaveDiasAntecedencia = 'receitas_dias_antecedencia';
 
   private readonly canalId = 'receitas_v1';
 
@@ -23,7 +24,51 @@ export class ReceitasService {
   // Voltar para "false" antes de lançar o app de verdade.
   private readonly MODO_TESTE = false;
 
-  private readonly ALERTA_DIAS_ANTES = this.MODO_TESTE ? 2 : 3;
+  private readonly ALERTA_MINUTOS_TESTE = 2;
+
+  // opções que o usuário pode escolher na tela
+  readonly OPCOES_ANTECEDENCIA = [3, 5, 10];
+
+  private readonly PADRAO_DIAS_ANTECEDENCIA = 3;
+
+  // =====================================================
+  // PREFERÊNCIA: DIAS DE ANTECEDÊNCIA DO ALERTA
+  // =====================================================
+
+  obterDiasAntecedencia(): number {
+    const valor = localStorage.getItem(this.chaveDiasAntecedencia);
+
+    if (!valor) {
+      return this.PADRAO_DIAS_ANTECEDENCIA;
+    }
+
+    const numero = parseInt(valor, 10);
+    return Number.isNaN(numero) ? this.PADRAO_DIAS_ANTECEDENCIA : numero;
+  }
+
+  async definirDiasAntecedencia(dias: number): Promise<void> {
+    localStorage.setItem(this.chaveDiasAntecedencia, String(dias));
+
+    // reagenda todas as notificações já existentes com a nova antecedência
+    await this.reagendarTodasNotificacoes();
+  }
+
+  private async reagendarTodasNotificacoes() {
+    const receitas = this.listar();
+
+    for (const receita of receitas) {
+      await this.cancelarNotificacaoVencimento(receita);
+
+      // só reagenda receitas ainda não vencidas
+      if (!this.estaVencida(receita)) {
+        await this.agendarNotificacaoVencimento(receita);
+      }
+    }
+  }
+
+  // =====================================================
+  // PRAZOS DE VALIDADE POR TIPO
+  // =====================================================
 
   private diasValidadePorTipo(tipo: TipoReceita): number {
     if (this.MODO_TESTE) {
@@ -63,6 +108,10 @@ export class ReceitasService {
 
     return data;
   }
+
+  // =====================================================
+  // NOTIFICAÇÕES
+  // =====================================================
 
   async inicializarNotificacoes(): Promise<boolean> {
     if (this.inicializado) {
@@ -120,9 +169,10 @@ export class ReceitasService {
     const dataAlerta = new Date(dataValidade);
 
     if (this.MODO_TESTE) {
-      dataAlerta.setMinutes(dataAlerta.getMinutes() - this.ALERTA_DIAS_ANTES);
+      dataAlerta.setMinutes(dataAlerta.getMinutes() - this.ALERTA_MINUTOS_TESTE);
     } else {
-      dataAlerta.setDate(dataAlerta.getDate() - this.ALERTA_DIAS_ANTES);
+      const diasAntecedencia = this.obterDiasAntecedencia();
+      dataAlerta.setDate(dataAlerta.getDate() - diasAntecedencia);
       dataAlerta.setHours(9, 0, 0, 0);
     }
 
@@ -174,6 +224,10 @@ export class ReceitasService {
     }
   }
 
+  // =====================================================
+  // CÂMERA
+  // =====================================================
+
   async tirarFoto(): Promise<Photo> {
     return Camera.getPhoto({
       quality: 80,
@@ -182,6 +236,10 @@ export class ReceitasService {
       source: CameraSource.Camera
     });
   }
+
+  // =====================================================
+  // ARMAZENAMENTO DA FOTO
+  // =====================================================
 
   private async salvarFoto(photo: Photo): Promise<string> {
     const base64Data = await this.converterParaBase64(photo);
@@ -236,6 +294,10 @@ export class ReceitasService {
       console.warn('Não foi possível excluir o arquivo da foto:', erro);
     }
   }
+
+  // =====================================================
+  // LOCAL STORAGE (metadados)
+  // =====================================================
 
   listar(): Receita[] {
     const dados = localStorage.getItem(this.chave);
@@ -351,6 +413,10 @@ export class ReceitasService {
 
     this.salvarLista(receitas.filter(r => r.id !== id));
   }
+
+  // =====================================================
+  // STATUS DE VALIDADE
+  // =====================================================
 
   estaVencida(receita: Receita): boolean {
     return new Date(receita.dataValidade).getTime() < Date.now();

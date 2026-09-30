@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'io.ionic.starter',
-  appName: 'meu-app',
+  appName: 'Gerenciador de Medicamentos',
   webDir: 'www',
   plugins: {
     SystemBars: {

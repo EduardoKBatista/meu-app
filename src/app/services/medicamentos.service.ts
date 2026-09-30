@@ -4,9 +4,8 @@ import {
   PermissionStatus
 } from '@capacitor/local-notifications';
 
-import { Medicamento, StatusEstoque } from '../models/medicamento';
-import { Lembrete } from '../models/lembrete';
-import { LembretesService } from './lembretes.service';
+import { Medicamento, StatusEstoque, FormaMedicamento } from '../models/medicamento';
+import { DosesService } from './doses.service';
 
 @Injectable({
   providedIn: 'root'
@@ -20,7 +19,9 @@ export class MedicamentosService {
 
   private inicializado = false;
 
-  constructor(private lembretesService: LembretesService) {}
+  readonly GOTAS_POR_ML_PADRAO = 20;
+
+  constructor(private dosesService: DosesService) {}
 
   // =====================================================
   // NOTIFICAÇÕES
@@ -69,7 +70,6 @@ export class MedicamentosService {
 
     const alertasEnviados = this.obterAlertasEnviados();
 
-    // evita reenviar o mesmo alerta repetidamente a cada vez que a tela é aberta
     if (alertasEnviados.includes(medicamento.id)) {
       return;
     }
@@ -78,10 +78,9 @@ export class MedicamentosService {
       await LocalNotifications.schedule({
         notifications: [
           {
-            // usa um id derivado, para não colidir com ids de lembretes/receitas
             id: medicamento.id + 500000000,
             title: '💊 Estoque baixo',
-            body: `Restam apenas ${estoqueAtual} comprimido(s) de "${medicamento.nome}".`,
+            body: `Restam apenas ${estoqueAtual} ${this.unidade(medicamento.forma, estoqueAtual)} de "${medicamento.nome}".`,
             channelId: this.canalId,
             schedule: {
               at: new Date(Date.now() + 1000)
@@ -110,6 +109,62 @@ export class MedicamentosService {
   private limparAlertaEnviado(medicamentoId: number) {
     const alertas = this.obterAlertasEnviados().filter(id => id !== medicamentoId);
     this.salvarAlertasEnviados(alertas);
+  }
+
+  // =====================================================
+  // UNIDADES DE MEDIDA / RÓTULOS POR FORMA
+  // =====================================================
+
+  unidade(forma: FormaMedicamento, quantidade: number): string {
+    switch (forma) {
+      case 'comprimido':
+        return quantidade === 1 ? 'comprimido' : 'comprimidos';
+      case 'gotas':
+        return 'mL';
+      case 'xarope':
+        return 'mL';
+      default:
+        return '';
+    }
+  }
+
+  rotuloForma(forma: FormaMedicamento): string {
+    switch (forma) {
+      case 'comprimido':
+        return 'Comprimido';
+      case 'gotas':
+        return 'Gotas';
+      case 'xarope':
+        return 'Xarope';
+      default:
+        return '';
+    }
+  }
+
+  rotuloCampoEstoque(forma: FormaMedicamento): string {
+    switch (forma) {
+      case 'comprimido':
+        return 'Quantidade em estoque (comprimidos)';
+      case 'gotas':
+        return 'Conteúdo do frasco (mL)';
+      case 'xarope':
+        return 'Quantidade em estoque (mL)';
+      default:
+        return 'Quantidade em estoque';
+    }
+  }
+
+  rotuloCampoDose(forma: FormaMedicamento): string {
+    switch (forma) {
+      case 'comprimido':
+        return 'Comprimidos por dose';
+      case 'gotas':
+        return 'Gotas por dose';
+      case 'xarope':
+        return 'mL por dose';
+      default:
+        return 'Quantidade por dose';
+    }
   }
 
   // =====================================================
@@ -165,8 +220,6 @@ export class MedicamentosService {
     this.salvarLista(medicamentos);
 
     if (medicamento.id !== undefined) {
-      // se o usuário reabasteceu/editou, permite que um novo alerta
-      // seja disparado no futuro, caso o estoque volte a ficar baixo
       this.limparAlertaEnviado(medicamento.id);
     }
   }
@@ -178,84 +231,41 @@ export class MedicamentosService {
   }
 
   // =====================================================
-  // CÁLCULO DO ESTOQUE ATUAL
+  // CÁLCULO DO ESTOQUE ATUAL — AGORA BASEADO EM CONFIRMAÇÕES REAIS
   // =====================================================
 
   /**
-   * Conta quantas doses (ocorrências de horário de lembretes vinculados)
-   * já aconteceram desde o cadastro do medicamento até agora.
+   * Soma quantas doses foram DE FATO confirmadas pelo usuário
+   * (via botão "TOMEI" na notificação ou na lista "Doses de hoje"),
+   * para todos os lembretes vinculados, desde o cadastro do medicamento.
+   * Não desconta mais nada só porque "o horário passou".
    */
-  private calcularDosesConsumidas(medicamento: Medicamento, lembretes: Lembrete[]): number {
-  const lembretesVinculados = lembretes.filter(
-    l => l.id !== undefined && medicamento.lembretesVinculados.includes(l.id)
-  );
-
-  if (lembretesVinculados.length === 0) {
-    return 0;
-  }
-
-  let totalDoses = 0;
-
-  // lembretes "uma vez" (sem dias da semana): só conta como consumido
-  // depois que o horário dele já passou hoje — nunca antes, e nunca mais
-  // de uma vez (é um alarme único).
-  for (const l of lembretesVinculados) {
-    if (l.ativo && l.dias.length === 0) {
-      const [h, m] = l.horario.split(':').map(Number);
-      const horarioHoje = new Date();
-      horarioHoje.setHours(h, m, 0, 0);
-
-      if (horarioHoje.getTime() <= Date.now()) {
-        totalDoses += 1;
-      }
-    }
-  }
-
-  // lembretes recorrentes: percorre dia a dia desde o cadastro até hoje
-  const recorrentes = lembretesVinculados.filter(l => l.ativo && l.dias.length > 0);
-
-  if (recorrentes.length > 0) {
+  private calcularDosesConsumidas(medicamento: Medicamento): number {
     const dataInicio = new Date(medicamento.dataCadastro);
-    dataInicio.setHours(0, 0, 0, 0);
 
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
+    let total = 0;
 
-    const cursor = new Date(dataInicio);
-
-    while (cursor.getTime() <= hoje.getTime()) {
-      const diaSemanaApp = cursor.getDay() + 1;
-      const ehHoje = cursor.getTime() === hoje.getTime();
-
-      for (const l of recorrentes) {
-        if (!l.dias.includes(diaSemanaApp)) {
-          continue;
-        }
-
-        if (ehHoje) {
-          const [h, m] = l.horario.split(':').map(Number);
-          const horarioDose = new Date();
-          horarioDose.setHours(h, m, 0, 0);
-
-          if (horarioDose.getTime() <= Date.now()) {
-            totalDoses += 1;
-          }
-        } else {
-          totalDoses += 1;
-        }
-      }
-
-      cursor.setDate(cursor.getDate() + 1);
+    for (const lembreteId of medicamento.lembretesVinculados) {
+      total += this.dosesService.contarConfirmacoesDesde(lembreteId, dataInicio);
     }
+
+    return total;
   }
 
-  return totalDoses;
-}
+  calcularEstoqueAtual(medicamento: Medicamento): number {
+    const dosesConsumidas = this.calcularDosesConsumidas(medicamento);
 
-  calcularEstoqueAtual(medicamento: Medicamento, lembretes: Lembrete[]): number {
-    const dosesConsumidas = this.calcularDosesConsumidas(medicamento, lembretes);
-    const consumoTotal = dosesConsumidas * medicamento.comprimidosPorDose;
+    if (medicamento.forma === 'gotas') {
+      const gotasPorMl = medicamento.gotasPorMl || this.GOTAS_POR_ML_PADRAO;
 
+      const gotasConsumidas = dosesConsumidas * medicamento.quantidadePorDose;
+      const mlConsumidos = gotasConsumidas / gotasPorMl;
+
+      const restante = medicamento.quantidadeInicial - mlConsumidos;
+      return Math.max(0, Math.round(restante * 10) / 10);
+    }
+
+    const consumoTotal = dosesConsumidas * medicamento.quantidadePorDose;
     const restante = medicamento.quantidadeInicial - consumoTotal;
     return Math.max(0, restante);
   }
@@ -278,15 +288,11 @@ export class MedicamentosService {
     return 'ok';
   }
 
-  /**
-   * Verifica todos os medicamentos e dispara alertas para os que estão
-   * com estoque baixo ou esgotado, evitando repetir o mesmo alerta.
-   */
-  async verificarAlertasEstoque(lembretes: Lembrete[]) {
+  async verificarAlertasEstoque() {
     const medicamentos = this.listar();
 
     for (const medicamento of medicamentos) {
-      const estoqueAtual = this.calcularEstoqueAtual(medicamento, lembretes);
+      const estoqueAtual = this.calcularEstoqueAtual(medicamento);
       const status = this.statusEstoque(estoqueAtual, medicamento.quantidadeInicial);
 
       if (status === 'baixo' || status === 'esgotado') {

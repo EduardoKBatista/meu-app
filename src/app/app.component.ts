@@ -18,7 +18,7 @@ export class AppComponent implements OnInit {
 
   async ngOnInit() {
     try {
-      await EdgeToEdge.setBackgroundColor({ color: '#0f2a4a' });
+      await EdgeToEdge.setBackgroundColor({ color: '#0f2b1c' });
     } catch (erro) {
       console.warn('Não foi possível ajustar as barras do sistema:', erro);
     }
